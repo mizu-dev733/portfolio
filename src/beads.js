@@ -13,6 +13,7 @@
 // Say hello の大きな 1 滴も同じ滴（pin：動きは main.js が決め、ほかの滴とはくっつかない。試作21 で drop.js をやめて統合）。
 
 import { ENV_GLSL, makeEnv } from './env.js';
+import { dprCap } from './gpu.js';
 
 const MAX = 40;
 const CAP = 40;    // 毛管長（px）。シェーダの CAP と同じ
@@ -411,7 +412,7 @@ export class Beads {
   }
 
   resize() {
-    const dpr = this.fixScale || Math.min(window.devicePixelRatio || 1, this.mobile ? 1.5 : 2);
+    const dpr = this.fixScale || Math.min(window.devicePixelRatio || 1, dprCap(this.mobile ? 1.5 : 2));
     this.scale = dpr;
     // 幅はスクロールバーを除いた幅（canvas は width: 100% でその幅に出る）。innerWidth だと Windows の
     // スクロールバー 15px の分だけ横に縮んで描かれ、滴や「画の上に乗せない」四角が画から数 px ずれていた（試作22）
