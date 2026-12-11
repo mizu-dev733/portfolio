@@ -2,7 +2,6 @@
 // 状態テクスチャ RGBA = 水の量 / 浮いている顔料 / 紙に定着した顔料 / 予備
 // 1 フレームで：スクロール分ずらす → 紙の繊維に沿って水が広がる → 顔料が水に運ばれ縁にたまる
 //               → 乾く（水が減る）→ 定着する。止まると水がなくなり、跡だけが残る。
-import { dprCap } from './gpu.js';
 
 
 const VERT = `#version 300 es
@@ -457,7 +456,7 @@ export class Water {
 
   resize() {
     const gl = this.gl;
-    const dpr = this.fixDpr || Math.min(window.devicePixelRatio || 1, dprCap(this.mobile ? 1.5 : 2));
+    const dpr = this.fixDpr || Math.min(window.devicePixelRatio || 1, this.mobile ? 1.5 : 2);
     const [cw, ch] = this.size || [innerWidth, innerHeight];
     const w = Math.max(1, Math.round(cw * dpr));
     const h = Math.max(1, Math.round(ch * dpr));

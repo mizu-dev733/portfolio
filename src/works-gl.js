@@ -2,7 +2,6 @@
 // 次の作品は、紙に落ちた水が広がるように 1 点から染み出す。広がる「水際」では
 // 画が水に引っぱられて縦に流れ、色が少しずれ、際に藍が細くたまる。
 // スクロールが速いと、止まっている画もゆらぐ（速度で変形）。
-import { dprCap } from './gpu.js';
 
 const VERT = `#version 300 es
 in vec2 aPos; out vec2 vUv;
@@ -157,7 +156,7 @@ export class WorksGL {
 
   resize() {
     const r = this.c.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, dprCap(this.mobile ? 1.5 : 2));
+    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.5 : 2);
     this.w = r.width; this.h = r.height;
     this.c.width = Math.max(1, Math.round(r.width * dpr));
     this.c.height = Math.max(1, Math.round(r.height * dpr));
