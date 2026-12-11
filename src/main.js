@@ -602,8 +602,8 @@ function layoutDrop() {
   // 滴の中で屈折して映る Say hello の文字（ページの上の実際の位置に 1 文字ずつ）
   beads.setScene2({ left: r.left, top: r.top + window.scrollY, width: r.width, height: r.height },
     (x) => drawText(x, word, -r.left, -r.top));
-  // 大きめ：PC は区画の高さの 3 割ほど、スマホは幅の 2 割強
-  bead.r = Math.min(r.height * (mobile ? 0.2 : 0.3), r.width * (mobile ? 0.23 : 0.14));
+  // 大きめ：PC は区画の高さの 3 割ほど、スマホは幅の 2 割弱（試作81：Say hello を 1 行にして文字が低くなったので 0.23 → 0.17）
+  bead.r = Math.min(r.height * (mobile ? 0.2 : 0.3), r.width * (mobile ? 0.17 : 0.14));
   // 文字の上に乗る：文字の外形の中心（スマホは左寄せ＝試作40。PC は区画の中央と同じ）
   const rg = document.createRange();
   rg.selectNodeContents(word);

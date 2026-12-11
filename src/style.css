@@ -329,7 +329,9 @@ main { transition: opacity 0s; }
 @media (max-width: 767px) {
   .works-label { grid-column: 1 / span 3; }
   .works-count { grid-column: 4 / span 4; grid-row: 1; justify-self: start; }   /* 試作62：右上は About に譲り、見出しの横へ */
-  .works-frame { grid-column: 1 / -1; grid-row: 2; aspect-ratio: 4 / 5; height: auto; width: 100%; max-height: 56svh; justify-self: center; }
+  /* 試作81（みずさん 12/11、実機のスマホ）：4:5 の縦長の枠に横長の画（16:10・人口のかたちは 1.9:1）を cover で入れていて、左右が大きく切れていた。
+     枠を画と同じ 16:10 に（人口のかたちは左右が少しだけ。object-position で左の題を残す）。前：aspect-ratio 4 / 5 */
+  .works-frame { grid-column: 1 / -1; grid-row: 2; aspect-ratio: 16 / 10; height: auto; width: 100%; max-height: 56svh; justify-self: center; }
   .works-meta { grid-column: 1 / -1; grid-row: 3; }
   .specs dd { font-size: 13px; }   /* スマホは読める下限 13px */
 }
@@ -394,12 +396,13 @@ main { transition: opacity 0s; }
 @media (max-width: 767px) {
   .contact { grid-template-rows: 52fr 48fr; height: auto; min-height: max(620px, 100svh); }
   /* 背の低いスマホでフッターに押されて上半分が縮み、Say hello がラベルに重なる・切れるのを防ぐ（試作41） */
-  .contact-top { min-height: calc(var(--pad) + 4.4 * var(--label) + 36px + 54vw + 28px); }
-  /* スマホは左寄せ。左端はパディング＋1 カラム分内側（390 で約 50px）。CONTACT ラベル（上から pad＋3em、高さ 1.4em）の下に 36px 以上あける（試作41） */
+  .contact-top { min-height: calc(var(--pad) + 4.4 * var(--label) + 36px + 24vw + 28px); }
+  /* 試作81（みずさん 12/11、実機のスマホ）：2 行に折らず 1 行に。文字の幅（約 3.66em）が左右のパディングの内側（90vw）に収まる 24vw、PC と同じく中央。
+     CONTACT ラベル（上から pad＋3em、高さ 1.4em）の下に 36px 以上あける（試作41）。前：30vw の 2 行・左寄せ（試作40） */
   .contact-word {
-    white-space: normal; line-height: 0.9; font-size: 30vw; text-align: left;
-    padding-left: calc(var(--pad) + (100vw - 2 * var(--pad) + var(--gutter)) / 12); padding-right: var(--pad);
-    top: max(54%, calc(var(--pad) + 4.4 * var(--label) + 36px + 27vw));
+    line-height: 0.9; font-size: 24vw;
+    padding-inline: var(--pad);
+    top: max(54%, calc(var(--pad) + 4.4 * var(--label) + 36px + 12vw));
   }
   .cf-1 { grid-column: 1 / -1; }
   .cf-3 { grid-column: 1 / -1; grid-row: 2; }

@@ -652,14 +652,17 @@ export class OtherSide {
     }
     this.aspect = this.w / this.h;
     this.portrait = this.aspect < 0.9;
-    this.fov0 = this.portrait ? 62 : 48;
+    // 試作81（みずさん 12/11、実機のスマホ）：縦長の画面では、左の 2 つの物（ラジオ・本棚＝01 経歴・03 大切にしていること）が画面の外にあり、
+    //   端の小さな点だけで押せなかった。部屋の物 5 つが 1 画面目に収まるよう、画角を少し広げ（62 → 72°）、少し左を向く（yaw0）
+    this.fov0 = this.portrait ? 72 : 48;
+    this.yaw0 = this.portrait ? 0.075 : 0;
     this.su.uRes.value = [this.w * this.renderer.getPixelRatio(), this.h * this.renderer.getPixelRatio()];
     this.layoutTitle();
   }
 
   // カメラ（入りきった所＝About の 1 画面目。look で少し見回す）
   pose() {
-    const p = { x: 0, y: 0, z: Z_END - this.dolly, yaw: -Math.PI, pitch: ROOM.pitch, roll: 0, fov: this.fov0 };
+    const p = { x: 0, y: 0, z: Z_END - this.dolly, yaw: -Math.PI + this.yaw0, pitch: ROOM.pitch, roll: 0, fov: this.fov0 };
     const g = this.glance;
     if (g > 0) {
       const a = this.glanceAim();
