@@ -26,9 +26,8 @@
   <link rel="stylesheet" href="/src/style.css" />
   <!-- 試作54：About の CSS も両方のページで読む（swup で移るときに CSS の入れ替えが起きないように。About の決まりは .about-page の中だけ） -->
   <link rel="stylesheet" href="/src/about.css" />
-  <!-- 試作53：About への転換に要る部屋の 2K と滴の映り込みは、開いてすぐ読み始める（Fast 4G で最初のローディングを 3 秒以内に。
-       other-side.js の ROOM.url・env.js の ENV_URL と同じ名前。当面は昼だけ。公開前：v7 のままだったのを v10 に） -->
-  <link rel="preload" as="image" href="/env/room-blender-v10-day.webp" />
+  <!-- 試作53：滴の映り込みは、開いてすぐ読み始める（env.js の ENV_URL と同じ名前。当面は昼だけ）。
+       12/11（表示の速さ）：部屋の 2K（room-blender-v10-day.webp）は、トップが出たあとに three.js と一緒に読む（main.js prepareRoom）ので外した -->
   <link rel="preload" as="image" href="/env/room-blender-v10-day-512.webp" />
   <!-- 選んだ紙を、描く前に反映（?paper=a|b がいちばん強い。覚えていなくても動く） -->
   <script>

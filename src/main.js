@@ -20,8 +20,8 @@ const params = new URLSearchParams(location.search);
 const EASE = 'power4.out'; // ≒ cubic-bezier(.22,1,.36,1)
 const mobile = matchMedia('(max-width: 767px), (pointer: coarse)').matches;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// 試作53：About の部屋（three.js）のチャンクは、モジュールを読み終えてすぐ取りに行く（下の準備まで待つと 0.6 秒遅れていた。loadOS と同じもの）
-if (new URLSearchParams(location.search).get('motion') !== 'off' && !reduced) import('./other-side.js').catch(() => {});
+// 試作53：About の部屋（three.js）のチャンクは、モジュールを読み終えてすぐ取りに行っていた。
+// 12/11（表示の速さ）：ローディングでは待たず、トップが出たあとに用意する（prepareRoom。押す気配か、出てから少し経ったら）
 
 // ---- 動き：OS の「視差効果を減らす」か ?motion=off のときだけ止める（切り替えの表示はなし） ----
 const state = {
@@ -164,7 +164,15 @@ function paintBlock(x, el, dx, dy) {
 }
 // About・Client work・フッターの文字と罫線を描き直して渡す（滴の下で虫眼鏡のように拡大して透けるように）
 const BLOCKS = ['.intro', '.record-head', '.record-table', '.cf-1', '.cf-3', '.cf-copy'];
+// 12/11（表示の速さ）：画面の下の方の文字（表・フッター）を描き直すのは重い（スマホで 1 回 60ms ほど）。
+//   ページが出る所で 3 回続けて呼ばれていたので、手が空いた時に 1 回にまとめる（滴がそこへ届く前には描き終わる）
+let blocksQ = false;
 function sceneBlocks() {
+  if (!beads || blocksQ) return;
+  blocksQ = true;
+  (window.requestIdleCallback || ((f) => setTimeout(f, 100)))(() => { blocksQ = false; sceneBlocksNow(); }, { timeout: 1000 });
+}
+function sceneBlocksNow() {
   if (!beads) return;
   const PAD = 14;
   beads.setBlocks(BLOCKS.map((q) => document.querySelector(q)).filter(Boolean).map((el) => ({
@@ -1416,7 +1424,7 @@ addEventListener('pageshow', (e) => {
 // 押す前に、three.js と部屋の画、About のページを先に用意しておく
 function warmOS() {
   if (state.motion === 'off') return;
-  loadOS().then((o) => osMod && osMod.hiImage(osMod.ROOM.hi4k).catch(() => {})).catch(() => {});
+  prepareRoom().then((o) => o && osMod && osMod.hiImage(osMod.ROOM.hi4k).catch(() => {})).catch(() => {});
   ensureBeads();   // 紙A でも、落ちてくる滴（beads.js）を先に用意
   deskWarm({ paper: state.paper, dev: mobile ? 'sp' : 'pc', scroll: window.scrollY });   // 試作60：机の画面の画も先に展開
   preloadAbout();
@@ -1564,12 +1572,13 @@ function markSeen() { try { localStorage.setItem('pf-seen', '1'); } catch { /* �
 function reveal(fade) {
   root.classList.remove('loading');
   // 滴の中に映す見出しを、字体が揃って並びが決まってから描き直す（読み込み中の仮の字体のままだと位置がずれる）
-  if (beads) { sceneHero(); document.fonts.ready.then(() => beads && sceneHero()); }
+  // 12/11：字体がもう揃っていれば 1 回だけ（前は揃っていても 2 回描いていた）
+  if (beads) { sceneHero(); if (document.fonts.status !== 'loaded') document.fonts.ready.then(() => beads && sceneHero()); }
   loadLog.reveal = performance.now();
   loadLog.imgs = imgs.filter((i) => i.complete && i.naturalWidth).length;
   loadLog.fonts = document.fonts.status;
   if (!wipe) setTimeout(() => (window.requestIdleCallback || setTimeout)(prepareWipe), 2500);
-  prepareRoomLater();
+  prepareRoomSoon();
   const m = document.querySelector('main');
   // 紙B：滴の中に映る見出しも、ページと一緒に現れる
   if (beads) { if (fade > 0) gsap.to(beads, { sceneK: 1, duration: fade, ease: 'power2.out' }); else beads.sceneK = 1; }
@@ -1604,24 +1613,10 @@ const prep = { done: 0, total: 0, ready: null };
   //   8K（PC の About 用）はここでは待たず、トップが出たあとに裏で読む（prepareRoomLater）
   add(1, envImage());
   if (state.motion !== 'off') {
-    const osPrep = loadOS().then((o) => Promise.all([o.ready, o.fontReady]).then(() => o));
-    add(2, osPrep);
-    // 試作53：4K を GPU に載せるのは、トップが出たあとに裏で（prepareRoomLater）。Fast 4G で最初のローディングが 3.4 秒 → 3 秒以内に
-    add(1, deskPage({ paper: state.paper, dev: mobile ? 'sp' : 'pc', trip: null }).then((d) => osPrep.then((o) => (tripping ? null : o.setPage(d)))));
+    // 12/11（表示の速さ）：three.js の部屋・机の画面・シェーダーを温めるのは、ローディングでは待たない（prepareRoom）。
+    //   ローディングの間に three.js（500KB）の初期化と一度描く分がメインスレッドを数秒ふさぎ、最初の画面が出るのが遅れていた
     // 紙A でも、転換で落ちてくる滴（beads.js の WebGL）を先に作る（押す直前に作ると、シェーダーの用意で 0.4 秒ほど止まっていた）
     add(1, Promise.all(tasks.slice()).then(() => new Promise((res) => requestAnimationFrame(() => { ensureBeads(); res(); }))));
-    add(1, Promise.all([osPrep, ...tasks.slice()]).then(([o]) => new Promise((res) => requestAnimationFrame(() => {
-      // 4K・机の紙・入りきった所（机の紙を見ている）の絵を、見えない所で一度ずつ描く
-      // 試作54：About から戻ってきた（部屋が見えている）ときは描かない（About でもう使っている）
-      if (root.classList.contains('os-trip') || tripping) { res(); return; }
-      o.glance = 1;
-      o.drop({ cx: -1e4, cy: -1e4, r: 1, alpha: 0, rim: 0 });
-      o.render();
-      o.glance = 0;
-      o.drop({ cx: -1e4, cy: -1e4, r: 1, alpha: 0, rim: 0 });
-      loadLog.osWarm = performance.now();
-      res();
-    }))));
   }
   const imgReady = imgs.map((img) => {
     const pr = (img.complete && img.naturalWidth ? Promise.resolve() : new Promise((res) => {
@@ -1647,6 +1642,47 @@ const prep = { done: 0, total: 0, ready: null };
   Promise.all(imgReady).then(() => frameEl.classList.remove('wait'));
 }
 const progress = () => (prep.total ? prep.done / prep.total : 1);
+// 12/11：About への転換に要るもの（three.js と部屋の 2K、机の画面のページの画、シェーダーを一度描いて温める）。
+//   前はローディングの中で待っていた。トップが出たあと、押す気配（ポインタ・タッチ・スクロール・キー）か、出てから 4 秒経ったら始める。
+//   押すのが先なら goAbout が loadOS を待つ（試作60 の hold）。About の入口に乗せたときは warmOS も同じものを呼ぶ
+let roomPrepP = null;
+function prepareRoom() {
+  if (state.motion === 'off') return Promise.resolve(null);
+  if (!roomPrepP) {
+    const osPrep = loadOS().then((o) => Promise.all([o.ready, o.fontReady]).then(() => o));
+    // 試作53：4K を GPU に載せるのは、さらにあと（prepareRoomLater）
+    const page = deskPage({ paper: state.paper, dev: mobile ? 'sp' : 'pc', trip: null }).then((d) => osPrep.then((o) => (tripping ? null : o.setPage(d))));
+    roomPrepP = Promise.all([osPrep, page]).then(([o]) => new Promise((res) => requestAnimationFrame(() => {
+      // 4K・机の紙・入りきった所（机の紙を見ている）の絵を、見えない所で一度ずつ描く
+      // 試作54：About から戻ってきた（部屋が見えている）ときは描かない（About でもう使っている）
+      if (root.classList.contains('os-trip') || tripping) { res(o); return; }
+      o.glance = 1;
+      o.drop({ cx: -1e4, cy: -1e4, r: 1, alpha: 0, rim: 0 });
+      o.render();
+      o.glance = 0;
+      o.drop({ cx: -1e4, cy: -1e4, r: 1, alpha: 0, rim: 0 });
+      loadLog.osWarm = performance.now();
+      res(o);
+    })));
+    roomPrepP.catch(() => {});
+  }
+  return roomPrepP;
+}
+let roomSoon = false;
+function prepareRoomSoon() {
+  if (state.motion === 'off' || roomSoon) return;
+  roomSoon = true;
+  const evs = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'];
+  let t = 0;
+  const go = () => {
+    clearTimeout(t);
+    evs.forEach((e) => removeEventListener(e, go, true));
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 50));
+    idle(() => prepareRoom().then(prepareRoomLater), { timeout: 600 });
+  };
+  evs.forEach((e) => addEventListener(e, go, { capture: true, passive: true }));
+  t = setTimeout(go, 4000);
+}
 // 試作52：トップが出たあと、裏で About の 8K（PC）と、選んでいる紙の机のページの画を全部読んでおく
 function prepareRoomLater() {
   if (state.motion === 'off') return;
