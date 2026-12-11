@@ -1643,7 +1643,7 @@ const prep = { done: 0, total: 0, ready: null };
 }
 const progress = () => (prep.total ? prep.done / prep.total : 1);
 // 12/11：About への転換に要るもの（three.js と部屋の 2K、机の画面のページの画、シェーダーを一度描いて温める）。
-//   前はローディングの中で待っていた。トップが出たあと、押す気配（ポインタ・タッチ・スクロール・キー）か、出てから 4 秒経ったら始める。
+//   前はローディングの中で待っていた。トップが出たあと、押す気配（ポインタ・タッチ・スクロール・キー）か、出てから 2.5 秒（見出しが染まり終わる頃）経ったら始める。
 //   押すのが先なら goAbout が loadOS を待つ（試作60 の hold）。About の入口に乗せたときは warmOS も同じものを呼ぶ
 let roomPrepP = null;
 function prepareRoom() {
@@ -1681,7 +1681,7 @@ function prepareRoomSoon() {
     idle(() => prepareRoom().then(prepareRoomLater), { timeout: 600 });
   };
   evs.forEach((e) => addEventListener(e, go, { capture: true, passive: true }));
-  t = setTimeout(go, 4000);
+  t = setTimeout(go, 2500);
 }
 // 試作52：トップが出たあと、裏で About の 8K（PC）と、選んでいる紙の机のページの画を全部読んでおく
 function prepareRoomLater() {
