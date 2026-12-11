@@ -7,6 +7,7 @@ const OLD_ASSETS = [
   'desk',                                     // 前の机の画（今は desk53/）
   'paper/paper-a-shade-512.jpg',
   'works/dappled-light-seats.jpg', 'works/jinko-lexis.jpg', 'works/portfolio-room.jpg', 'works/portfolio.jpg', 'works/watercolor.jpg',
+  'works/jinko.png', 'works/lab-index.jpg', 'works/portfolio-top.jpg',   // 12/11：WebP（.webp）に置き換えた元の画
 ];
 const KEEP_ENV = /^room-blender-v10-day(-512|-4k|-8k)?\.webp$/;   // 部屋の画は v10 の昼だけ
 const dropOld = () => ({
