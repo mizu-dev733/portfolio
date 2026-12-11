@@ -698,7 +698,7 @@ export class Beads {
     let nb = 0;
     const fz = this.frozen;
     for (const [bi, bk] of this.blocks.entries()) {
-      const r = fz ? fz.blocks[bi] : bk.el.getBoundingClientRect();
+      const r = (fz && fz.blocks[bi]) || bk.el.getBoundingClientRect();   // 12/11：止めた後に足された区画（About を直に開いて戻ったとき）は今の位置で
       if (r.bottom + bk.pad < y0 || r.top - bk.pad > y1 || r.width < 2) continue;
       this.blkBuf.set([r.left - bk.pad, r.top - bk.pad, r.width + bk.pad * 2, r.height + bk.pad * 2], nb * 4);
       this.blkUVBuf.set(bk.uv, nb * 4);

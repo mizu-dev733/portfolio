@@ -36,6 +36,8 @@
       try { v = localStorage.getItem('pf-paper'); } catch (e) {}
       // 試作59：紙B（蝋引き・水滴）が標準（みずさん 12/10）。紙A を選んで覚えている人・?paper=a はそのまま A
       if ((q || v || 'b') !== 'a') document.documentElement.classList.add('paper-b');
+      // 12/11：ローディングはそのタブで最初に開いたときだけ。2 回目（同じタブの再読み込み）は筆先の滴を出さない（main.js の seen と同じ印。?loader で必ず見せる）
+      try { if (sessionStorage.getItem('pf-seen') === '1' && !/[?&]loader(=|&|$)/.test(location.search)) document.documentElement.classList.add('pf-repeat'); } catch (e) {}
       // About から戻るとき（試作45）：最初の 1 枚は部屋の色で覆う（そこから部屋が縮んでこのページに戻る）。
       // 試作54：ふだんは swup で同じページのまま戻るので使わない。About を再読み込みしたあとにブラウザの「戻る」で開き直したときだけ。
       // About で見ていた絵（pf-shot）はもう渡さない

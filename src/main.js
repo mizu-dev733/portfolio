@@ -1563,12 +1563,16 @@ register('top', { leave, suspend, resume });
 // 最初の画面と Works に要るもの（Web フォント・作品画像・WebGL のテクスチャとシェーダー）が揃うまで待つ。
 // 速いときも 1 滴が落ちてにじむまでは見せ切り、遅いときは、にじみが準備の進みに合わせてゆっくり外へ広がり続ける。
 // 上限（LOAD_MAX）を超えたら待たずにページを出し、遅れている作品の画は枠の中で静かに待ってから、ふわっと現れる。
-// 2 回目以降（同じブラウザ）で準備がすぐ済めば、滴を省いて短く
-const LOAD_MAX = 10;  // 秒（ページを開いてから）
+// 2 回目以降（同じタブ）で準備がすぐ済めば、滴を省いて短く
+// 12/11：ローディングは、そのタブで最初に開いたときは必ず見せる（前は一度見たブラウザでは 2 回目から短い版だった）。
+//   見せる長さは最低 LOAD_MIN 秒、上限 LOAD_MAX 秒（前は 10 秒。three.js を待たなくなったので短く）
+const LOAD_MAX = 6;  // 秒（ページを開いてから）
+const LOAD_MIN = 1.2;
 const loadLog = { t0: performance.now() };
 window.__load = loadLog;
-function seen() { try { return localStorage.getItem('pf-seen') === '1'; } catch { return false; } }
-function markSeen() { try { localStorage.setItem('pf-seen', '1'); } catch { /* なくてよい */ } }
+// 「見た」はタブの中だけ覚える（同じタブでの再読み込み・戻ってきたときは短く。新しく開いたときはまた見せる）
+function seen() { try { return sessionStorage.getItem('pf-seen') === '1'; } catch { return false; } }
+function markSeen() { try { sessionStorage.setItem('pf-seen', '1'); } catch { /* なくてよい */ } }
 function reveal(fade) {
   root.classList.remove('loading');
   // 滴の中に映す見出しを、字体が揃って並びが決まってから描き直す（読み込み中の仮の字体のままだと位置がずれる）
@@ -1763,7 +1767,11 @@ async function load() {
   const loaderEl = document.getElementById('loader');
   const dot = document.getElementById('loader-drop');
   const bead = document.getElementById('loader-bead');   // JS が届くまでの、筆先にふくらむ 1 滴（index.html の小さなスクリプトで置く）
-  const beadShown = bead && bead.getAnimations().some((a) => a.currentTime > 450);
+  // 12/11：筆先の滴は HTML が届くとすぐふくらみ始める（style.css）。少しでも見えていれば、その大きさのまま続けて落とす
+  const beadCS = bead && getComputedStyle(bead);
+  const beadShown = !!beadCS && beadCS.display !== 'none' && parseFloat(beadCS.opacity) > 0.15;
+  const beadScale = beadShown ? (new DOMMatrixReadOnly(beadCS.transform === 'none' ? undefined : beadCS.transform).a || 1) : 1;
+  const beadOpacity = beadShown ? parseFloat(beadCS.opacity) : 0;
   const repeat = seen() && !params.has('loader');
   markSeen();
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -1779,8 +1787,8 @@ async function load() {
     const pv = progress();
     prog.style.setProperty('--p', pv.toFixed(3));
     prog.querySelector('.loader-pct').textContent = Math.round(pv * 100);
-    if (performance.now() - loadLog.t0 > 600 && pv < 1) prog.classList.add('on');
-    if (pv >= 1) prog.classList.remove('on');
+    if ((!repeat || performance.now() - loadLog.t0 > 600) && pv < 1) prog.classList.add('on');   // 12/11：最初に開いたときは初めから見せる
+    if (pv >= 1 || !root.classList.contains('loading')) prog.classList.remove('on');   // 12/11：ページが出たら、届き切っていなくても線は引っ込める
   }, 100);
   const done = () => { clearInterval(progT); loaderEl.remove(); };
   // 紙B：落ちた水は玉になる。真ん中の 1 滴（見出しの文字の高さの 2 割弱）
@@ -1789,6 +1797,7 @@ async function load() {
   const limit = timeout(Math.max(LOAD_MAX - performance.now() / 1000, 0));
   const finish = async () => {
     const res = await Promise.race([prep.ready, limit]);
+    if (!repeat) await timeout(Math.max(LOAD_MIN - performance.now() / 1000, 0));
     loadLog.timedOut = res === 'timeout';
     if (loadLog.timedOut) frameEl.classList.add('wait');
   };
@@ -1814,7 +1823,7 @@ async function load() {
   }
   // 1 滴：手前（ぼけて大きい）から紙へ落ちて、小さくなって消える。筆先の滴が見えていたら、そこから落ちる
   const y0 = cy - innerHeight * 0.22;
-  if (beadShown) gsap.set(dot, { x: cx, y: y0, scale: 1, opacity: 1, filter: 'blur(0px)' });
+  if (beadShown) gsap.set(dot, { x: cx, y: y0, scale: beadScale, opacity: beadOpacity, filter: 'blur(0px)' });
   else gsap.set(dot, { x: cx, y: y0, scale: 2.6, opacity: 0, filter: 'blur(6px)' });
   bead && bead.remove();
   const landed = new Promise((res) => {

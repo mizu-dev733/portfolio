@@ -92,7 +92,9 @@ main { position: relative; }
   background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.55) 0 12%, rgba(42,69,112,.9) 38%, rgba(20,34,60,.95) 100%);
   opacity: 0;
 }
-/* JS が届くまで：筆先に滴がふくらんで、ゆっくり息をする（速く届けば見えない：0.35 秒待ってから出る） */
+/* JS が届くまで：筆先に滴がふくらんで、ゆっくり息をする。
+   12/11：ローディングは必ず見せる。JS や WebGL を待たず、HTML が届いたらすぐふくらみ始める（前は 0.35 秒待っていた）。
+   2 回目（同じタブの再読み込み・html.pf-repeat）は出さない */
 .loader-bead {
   position: absolute; left: -99px; top: -99px;
   width: 22px; height: 22px; margin: -11px 0 0 -11px;
@@ -100,7 +102,8 @@ main { position: relative; }
   background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.55) 0 12%, rgba(42,69,112,.9) 38%, rgba(20,34,60,.95) 100%);
   opacity: 0; transform: scale(.3);
 }
-.loader-bead.on { animation: bead-swell 1.4s cubic-bezier(.22,1,.36,1) .35s forwards, bead-breathe 2.4s ease-in-out 1.75s infinite; }
+.loader-bead.on { animation: bead-swell 1.1s cubic-bezier(.22,1,.36,1) .05s forwards, bead-breathe 2.4s ease-in-out 1.15s infinite; }
+html.pf-repeat .loader-bead { display: none; }
 /* 試作52：進み具合。左下に細い線、藍がにじみながら右へしみていく（にじみの先はぼける）。数字は小さく */
 .loader-prog { position: absolute; left: var(--pad); bottom: var(--pad); display: flex; align-items: center; gap: 14px; opacity: 0; transition: opacity .6s ease; }
 .loader-prog.on { opacity: 1; }
@@ -108,7 +111,7 @@ main { position: relative; }
 .loader-line i { position: absolute; left: 0; top: -1px; height: 3px; width: calc(var(--p, 0) * 100%); border-radius: 2px;
   background: linear-gradient(90deg, rgba(42, 69, 112, .85), rgba(42, 69, 112, .7) calc(100% - 10px), rgba(42, 69, 112, 0));
   filter: blur(.4px); transition: width .35s cubic-bezier(.22,1,.36,1); }
-.loader-pct { color: rgba(42, 69, 112, .7); font-variant-numeric: tabular-nums; min-width: 3ch; }
+.loader-pct { color: rgba(42, 69, 112, .5); font-size: .85em; font-variant-numeric: tabular-nums; min-width: 3ch; }
 @keyframes bead-swell { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
 @keyframes bead-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12, 1.18); } }
 html.loading main { opacity: 0; }
@@ -487,6 +490,7 @@ main { transition: opacity 0s; }
 .top-about:focus-visible { outline: 1px solid currentColor; outline-offset: -6px; }
 :is(.loading, .os-trip) .top-about { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
+  .loader-bead.on { animation: none; opacity: 1; transform: none; }
   .ta-t { transition: none; }
   .top-about:is(:hover, :focus-visible) .ta-t { transform: none; }
   .top-about:hover { opacity: .6; }
