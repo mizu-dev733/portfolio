@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ja" class="loading">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio — Web Developer</title>
+  <meta name="robots" content="noindex" />
+  <!-- 試作54：ページごとの説明と OGP（swup の head プラグインが、移るたびに入れ替える）。URL は https://mizunokenta.com/（workers.dev からも見られるが canonical はこちら） -->
+  <meta name="description" content="Web の実装を軸に、インタラクション、モーション、WebGL など、デザインを動く形にする実装者のポートフォリオ。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Kenta Mizuno" />
+  <meta property="og:title" content="Portfolio — Web Developer" />
+  <meta property="og:description" content="Web の実装を軸に、インタラクション、モーション、WebGL など、デザインを動く形にする実装者のポートフォリオ。" />
+  <link rel="canonical" href="https://mizunokenta.com/" />
+  <meta property="og:url" content="https://mizunokenta.com/" />
+  <meta property="og:image" content="https://mizunokenta.com/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- フォントの CSS は表示を止めない（遅い回線でも紙とローディングがすぐ出る）。届くのはローディングが待つ -->
+  <link id="fonts-css" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <!-- 試作54：About の CSS も両方のページで読む（swup で移るときに CSS の入れ替えが起きないように。About の決まりは .about-page の中だけ） -->
+  <link rel="stylesheet" href="/src/about.css" />
+  <!-- 試作53：About への転換に要る部屋の 2K と滴の映り込みは、開いてすぐ読み始める（Fast 4G で最初のローディングを 3 秒以内に。
+       other-side.js の ROOM.url・env.js の ENV_URL と同じ名前。当面は昼だけ。公開前：v7 のままだったのを v10 に） -->
+  <link rel="preload" as="image" href="/env/room-blender-v10-day.webp" />
+  <link rel="preload" as="image" href="/env/room-blender-v10-day-512.webp" />
+  <!-- 選んだ紙を、描く前に反映（?paper=a|b がいちばん強い。覚えていなくても動く） -->
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('paper'), v = null;
+      try { v = localStorage.getItem('pf-paper'); } catch (e) {}
+      // 試作59：紙B（蝋引き・水滴）が標準（みずさん 12/10）。紙A を選んで覚えている人・?paper=a はそのまま A
+      if ((q || v || 'b') !== 'a') document.documentElement.classList.add('paper-b');
+      // About から戻るとき（試作45）：最初の 1 枚は部屋の色で覆う（そこから部屋が縮んでこのページに戻る）。
+      // 試作54：ふだんは swup で同じページのまま戻るので使わない。About を再読み込みしたあとにブラウザの「戻る」で開き直したときだけ。
+      // About で見ていた絵（pf-shot）はもう渡さない
+      try {
+        var bk = JSON.parse(sessionStorage.getItem('pf-back') || 'null');
+        var nv = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        if (bk && bk.t && Date.now() - bk.t < 20000 && !(bk.hide && nv && nv.type !== 'back_forward')) document.documentElement.classList.add('room-back');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <!-- 試作54：swup が入れ替える所（About へ移っても、この #swup は捨てずに取っておく。app.js） -->
+  <div id="swup">
+  <!-- 水彩紙と藍のにじみ（WebGL）。文字は HTML のまま、上から乗算で重ねる -->
+  <canvas id="water" aria-hidden="true"></canvas>
+
+  <!-- ローディング：紙に 1 滴落ちて、にじんだ所からページが現れる -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <span class="loader-drop" id="loader-drop"></span>
+    <span class="loader-bead" id="loader-bead"></span>
+    <!-- 試作52：進み具合（藍が細い線にしみていく。0.6 秒より長くかかるときだけ見える） -->
+    <span class="loader-prog" id="loader-prog"><span class="loader-line"><i></i></span><span class="label loader-pct">0</span></span>
+  </div>
+
+  <!-- 試作62：右上にいつも出る About の入口（スクロールしても消えない）。乗せると文字が下から入れ替わる（反応はこれだけ）。
+       水玉は足さない（みずさん 12/11）。押すと、画面にもう見えている水玉に入るか、なければ水玉なしの短い切り替えで About へ（main.js goAbout） -->
+  <a class="label top-about" href="/about/" data-room aria-label="About"><span class="ta-roll" aria-hidden="true"><span class="ta-t">About</span><span class="ta-t">About</span></span></a>
+
+  <main>
+    <!-- 1. ファーストビュー：名前ではなく「何のページか」 -->
+    <section class="hero grid" id="hero">
+      <p class="label hero-role">Web Developer<br />Creative Coding</p>
+      <p class="label hero-place">Based in Osaka, JP</p>
+      <h1 class="mega hero-title" aria-label="Portfolio — Developer">
+        <span class="ink-base" aria-hidden="true">Portfolio<br /><span class="t2">Developer</span></span>
+        <span class="ink-fill" aria-hidden="true">Portfolio<br /><span class="t2">Developer</span></span>
+      </h1>
+      <!-- 「Scroll」の下の細い線を、藍の 1 滴がゆっくり伝って落ちる（試作33。CSS だけ） -->
+      <p class="label hero-scroll">Scroll<span class="sc" aria-hidden="true"><i class="sc-trail"></i><i class="sc-drop"></i></span></p>
+      <!-- 紙を選ぶ（A：コールドプレスの水彩紙＝にじむ／B：蝋引き紙＝水をはじいて滴になる）。小さな円の試し塗り 2 つ（中でその紙の性質が動く）。選んでいる方に細い輪 -->
+      <div class="label paper-switch ps-hero" role="group" aria-label="紙を選ぶ">
+        <span class="ps-pair">
+          <button type="button" class="ps-sw" data-paper="b" aria-pressed="true" aria-label="紙B：蝋引き紙。水がはじかれて滴になる"><canvas aria-hidden="true"></canvas></button>
+          <button type="button" class="ps-sw" data-paper="a" aria-pressed="false" aria-label="紙A：水彩紙（コールドプレス）。藍がしみてにじむ"><canvas aria-hidden="true"></canvas></button>
+        </span>
+        <span class="ps-txt" aria-hidden="true"><span class="ps-h">Paper</span><span class="ps-name" data-n="a">Cold press</span><span class="ps-name" data-n="b">Waxed</span></span>
+      </div>
+    </section>
+
+    <!-- 2. ひとこと -->
+    <section class="intro grid">
+      <p class="label intro-no">About</p>
+      <!-- 試作58：見出しは About ページと同じ一文、本文は About ページの冒頭（みずさんの文案 12/10。文は書き換えない）。SVG の線は付けない
+           試作73：みずさんが決めたトップのひとことに差し替え（12/11、portfolio-plan/about-copy-draft_2026-12-10.md「12/11 トップのひとこと」。文は書き換えない）。
+           本文は 1 文ずつ改行、文の中は <wbr> と keep-all で文節の所だけで折り返す（試作25 と同じ） -->
+      <h2 class="say intro-say">意図を<wbr>汲み、<wbr>心が<wbr>動く<wbr>形に</h2>
+      <p class="lead intro-text ab-p">インタラクション、<wbr>モーション、<wbr>UI/UXの<wbr>領域で<wbr>デザインを<wbr>体験できる<wbr>形に<wbr>していきます。<br />
+        制作会社から<wbr>受けた 90件以上の<wbr>実装で、<wbr>デザインの<wbr>意図を<wbr>汲み、<wbr>細部まで<wbr>仕上げる<wbr>ことを<wbr>大切に<wbr>してきました。<br />
+        実装の<wbr>先に<wbr>ある<wbr>体験の<wbr>設計まで<wbr>踏み込み、<wbr>触れた<wbr>人の<wbr>心が<wbr>少し<wbr>動く<wbr>ウェブサイトを<wbr>作って<wbr>いきたいと<wbr>考えています。</p>
+      <!-- About ページへ（試作45）：ページが 1 枚の板になり、見ている側（こっち側）へ振り向く -->
+      <a class="label intro-more" href="/about/" data-room>More about me<svg class="arr-r" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h9M5.4 1.4 9 5l-3.6 3.6"/></svg></a>
+    </section>
+
+    <!-- 3. 作品：大きく 3 つだけ（1 画面 1 作品、次の作品は小さな窓から枠いっぱいに広がる）。Lab は一覧ページを 1 作品として見せる -->
+    <section class="works" id="works">
+      <div class="works-pin grid">
+        <p class="label works-label">Works</p>
+        <p class="label works-count"><span class="roll" id="work-no"><span>01</span></span><span class="of">&nbsp;/ 03</span></p>
+        <div class="works-frame" id="works-frame">
+          <figure class="wf"><img src="/works/jinko.png" alt="人口のかたち" width="1200" height="630" style="object-position: 8% 50%" /></figure>
+          <figure class="wf"><img src="/works/lab-index.jpg" alt="Lab" width="1600" height="1000" /></figure>
+          <!-- 試作62：このサイトの画はトップの 1 画面目（紙B）に（みずさん 12/11「Portfolio の画面はトップが良いな」。実際の画面を 1600×1000 で撮った。tools/capture62.py shot）。
+               前：/works/portfolio-room.jpg（試作59、About の部屋）、その前：/works/portfolio.jpg -->
+          <figure class="wf"><img src="/works/portfolio-top.jpg" alt="Portfolio（このサイト）：トップの 1 画面目" width="1600" height="1000" /></figure>
+          <!-- 大きな画も今の作品へのリンク（VIEW と同じ先）。WebGL の canvas の上に透明に重ねる -->
+          <a class="wf-hit" id="wf-hit" href="https://jinko-no-katachi.iegoto.workers.dev/" target="_blank" rel="noopener" aria-label="人口のかたち を開く（新しいタブ）"><span class="wf-cursor label" id="wf-cursor" aria-hidden="true"><span class="wf-cursor-t">View</span><svg class="arr" viewBox="0 0 10 10"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></span></a>
+        </div>
+        <div class="works-meta" id="works-meta" aria-live="polite">
+          <h3 class="work-title"><span class="roll" data-f="title"><span>人口のかたち</span></span></h3>
+          <dl class="specs">
+            <div><dt class="label">概要</dt><dd><span class="roll" data-f="note"><span>日本の人口 150 年を粒で見せるデータ作品</span></span></dd></div>
+            <div><dt class="label">Year</dt><dd><span class="roll" data-f="year"><span>2026</span></span></dd></div>
+            <div><dt class="label">Role</dt><dd><span class="roll" data-f="role"><span>企画・データ・デザイン・実装</span></span></dd></div>
+            <div><dt class="label">Tech</dt><dd><span class="roll" data-f="tech"><span>Vite / Canvas 2D / Python / Cloudflare</span></span></dd></div>
+          </dl>
+          <a class="label work-link" id="work-link" href="https://jinko-no-katachi.iegoto.workers.dev/" target="_blank" rel="noopener">View<svg class="arr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 実装の実績：制作会社から受けたコーディング（社名は出さない）。行ごとに並べるだけの表 -->
+    <section class="record grid" id="record">
+      <!-- 見出しと説明は左に止めておき（sticky）、右の表を流す。表の終わりで一緒に抜ける。スマホは普通に流す -->
+      <div class="record-head">
+        <p class="label record-label">Client work <span class="record-count">(90+)</span></p>
+        <p class="lead record-text">制作会社から受けた実装の一部です。デザインをもとに、コーディングと組み込みを担当しました。</p>
+        <p class="record-nda">守秘義務のため、詳細は掲載していません。</p>
+      </div>
+      <table class="record-table">
+        <thead>
+          <tr><th scope="col" class="label">Project</th><th scope="col" class="label t-type">Type</th><th scope="col" class="label t-pages">Pages</th><th scope="col" class="label t-note">Notes</th></tr>
+        </thead>
+        <tbody class="body">
+          <tr><th scope="row">製造業サイト 英語版</th><td class="t-type">WordPress（マルチサイト）</td><td class="t-pages none">—</td><td class="t-note">英語版をマルチサイトで追加構築</td></tr>
+          <tr><th scope="row">クリニックサイト</th><td class="t-type">WordPress</td><td class="t-pages">42</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">住宅会社サイト 機能追加</th><td class="t-type">WordPress</td><td class="t-pages none">—</td><td class="t-note">カスタム投稿の追加</td></tr>
+          <tr><th scope="row">建設会社サイト</th><td class="t-type">WordPress</td><td class="t-pages">24</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">農園のECサイト 改修</th><td class="t-type">WordPress</td><td class="t-pages none">—</td><td class="t-note">WordPress 部分の改修</td></tr>
+          <tr><th scope="row">製造業コーポレートサイト</th><td class="t-type">WordPress（マルチサイト）</td><td class="t-pages">62</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">温泉旅館 採用サイト</th><td class="t-type">WordPress</td><td class="t-pages">22</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">クリニック 健診LP</th><td class="t-type">LP</td><td class="t-pages">1</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">病院サイト</th><td class="t-type">WordPress</td><td class="t-pages">48</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">ガス会社 燃料転換LP</th><td class="t-type">LP</td><td class="t-pages">1</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">買取サービスサイト</th><td class="t-type">WordPress</td><td class="t-pages">18</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">商社 事業部サイト</th><td class="t-type">WordPress</td><td class="t-pages">15</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">インテリアメーカー コーポレート改修</th><td class="t-type">既存サイト</td><td class="t-pages none">—</td><td class="t-note">既存サイトの改修</td></tr>
+          <tr><th scope="row">サービスLP リニューアル</th><td class="t-type">LP</td><td class="t-pages">1</td><td class="t-note">SEO 最適化＋テキスト実装</td></tr>
+          <tr><th scope="row">コンサル企業サイト</th><td class="t-type">既存サイト</td><td class="t-pages none">—</td><td class="t-note">構造化マークアップの実装</td></tr>
+          <tr><th scope="row">人材派遣会社 周年記念LP</th><td class="t-type">LP</td><td class="t-pages">1</td><td class="t-note">新規構築</td></tr>
+          <tr><th scope="row">Webサービスの継続改修</th><td class="t-type">Webサービス</td><td class="t-pages none">—</td><td class="t-note">準委任で毎月の改修</td></tr>
+          <tr><th scope="row">大学 留学制度紹介LP</th><td class="t-type">LP</td><td class="t-pages">2</td><td class="t-note">アニメーションも対応</td></tr>
+        </tbody>
+      </table>
+      <!-- 試作58：表のあとに「and more」（見出しの 90+ と合わせて、ここに載せたのは一部と分かるように） -->
+      <p class="label record-more">and more</p>
+    </section>
+
+    <!-- 6. お問い合わせ＋フッター：上半分に Say hello と藍のシミ、下半分がフッター -->
+    <footer class="contact" id="contact">
+      <div class="contact-top" id="contact-top">
+        <p class="label contact-no">Contact</p>
+        <p class="mega contact-word" id="contact-word">Say hello</p>
+      </div>
+      <div class="contact-foot grid">
+        <div class="cf-col cf-1">
+          <p class="label cf-h">Contact</p>
+          <p class="lead cf-name"><a href="https://x.com/mizuno_web" target="_blank" rel="noopener">Kenta Mizuno<svg class="arr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></a></p>
+          <a class="lead cf-mail" href="mailto:info@mizunokenta.com">info@mizunokenta.com</a>
+        </div>
+        <div class="cf-col cf-3">
+          <p class="label cf-h">Index</p>
+          <!-- 試作77：About と Lab だけに（みずさん 12/11「Works とクライアントワーク、Top は要らない」） -->
+          <ul class="cf-list body">
+            <li><a href="/about/" data-room>About</a></li>
+            <li><a href="https://lab-2fs.pages.dev/" target="_blank" rel="noopener">Lab<svg class="arr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></a></li>
+          </ul>
+        </div>
+        <div class="cf-col cf-4">
+          <div class="label paper-switch ps-foot" role="group" aria-label="紙を選ぶ">
+        <span class="ps-pair">
+          <button type="button" class="ps-sw" data-paper="b" aria-pressed="true" aria-label="紙B：蝋引き紙。水がはじかれて滴になる"><canvas aria-hidden="true"></canvas></button>
+          <button type="button" class="ps-sw" data-paper="a" aria-pressed="false" aria-label="紙A：水彩紙（コールドプレス）。藍がしみてにじむ"><canvas aria-hidden="true"></canvas></button>
+        </span>
+        <span class="ps-txt" aria-hidden="true"><span class="ps-h">Paper</span><span class="ps-name" data-n="a">Cold press</span><span class="ps-name" data-n="b">Waxed</span></span>
+      </div>
+        </div>
+        <p class="label cf-copy">© 2026 Kenta Mizuno</p>
+      </div>
+    </footer>
+  </main>
+
+  <p class="fps label" id="fps" hidden></p><!-- ?debug のときだけ -->
+  <!-- JS が届くまでの間：見出しの上で、筆先に藍の滴がゆっくりふくらむ（届いたら、そこから紙へ落ちる） -->
+  <script>
+    (function () {
+      var t = document.querySelector('.hero-title'), b = document.getElementById('loader-bead');
+      if (!t || !b) return;
+      var r = t.getBoundingClientRect();
+      b.style.left = (r.left + r.width * 0.3) + 'px';
+      b.style.top = (r.top + r.height * 0.55 - innerHeight * 0.22) + 'px';
+      b.classList.add('on');
+    })();
+  </script>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

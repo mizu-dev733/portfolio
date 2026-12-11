@@ -1,0 +1,10 @@
+node_modules
+dist
+vite-dev.log
+.wrangler
+# 参考画像・動画（手元だけ。前に入れた分は履歴に残る）
+feedback/
+# 確認のスクショ（手元だけ。2026-12-11 に履歴から外した。元の履歴はタグ archive/with-shots-2026-12-11）
+shots/
+# HDRI の元データ（手元だけ）
+.hdri-src/

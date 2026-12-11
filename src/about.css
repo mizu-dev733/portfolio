@@ -1,0 +1,317 @@
+/* 試作44→45：About（ページの「こっち側」の部屋の中。部屋と見出しは other-side.js）。
+   文字の大きさ・グリッド・余白はトップと同じ決まり（試作30：mega / lead 15px / body 13px / label 11px、12 カラム、左右 2.8vw）。
+   試作55：About の一文の見出しも lead に（About だけの大きな段 --say はやめた）。
+   部屋は暗く少しぼかしてあるので、文字は紙の色（反転）。線も紙の色を薄く */
+html.about-page { background: #2b2925; --fg: #f4f2ec; --fg-2: rgba(244, 242, 236, .62); --line-d: rgba(244, 242, 236, .2); }
+.about-page body { background: transparent; color: var(--fg); }
+/* 試作54：部屋（three.js）の canvas はトップと同じもの（.os-cv、#swup の外）。About では文字の後ろに。
+   直接開いたときは描けてから現れる（トップから入ってきたときは、入りきった絵のまま続く） */
+html.about-page .os-cv { z-index: 0; visibility: visible; opacity: 0; transition: opacity .5s ease; }
+html.about-page .os-cv.on { opacity: 1; }
+/* トップの紙B の滴・幕は About では出さない（トップに戻ったらそのまま） */
+html.about-page :is(.beads, .ink-wipe) { display: none; }
+.ab-head, .ab, .ab-foot { position: relative; z-index: 1; }
+.about-page a { color: var(--fg); text-decoration: none; }
+.about-page a:hover { opacity: .6; transition: opacity .5s var(--ease); }
+
+/* 頭：右上に戻る（トップの滴へ）、真ん中はトップと同じ位置の小さなラベル */
+.ab-head { position: fixed; left: 0; right: 0; top: 0; padding-top: var(--pad); z-index: 3; }
+.ab-back { grid-column: 11 / span 2; grid-row: 1; justify-self: end; display: inline-flex; align-items: center; min-height: 44px; margin: -14px; padding: 14px; }
+/* 試作62：戻る入口は右上（トップの右上の About と同じ所。同じ場所が About ⇄ Portfolio の入口になる）。前は左上 */
+.arr-l { width: .8em; height: .6em; margin-right: .5em; fill: none; stroke: currentColor; stroke-width: calc(1em * 1.35 / 13); vector-effect: non-scaling-stroke; overflow: visible; }
+.ab-role { grid-column: 4 / span 3; color: var(--fg-2); }
+.ab-place { grid-column: 7 / span 3; color: var(--fg-2); }
+
+/* 1. 見出し：1 画面目は部屋をはっきり見せる。試作53：小さなラベル「About」と、大きな一文（みずさん 12/10）。
+   机の画面（画の真ん中の少し下）に重ならないよう、左上の壁と窓の上の所に置く */
+.ab-hero { height: 100svh; min-height: 560px; align-content: start; padding-top: calc(var(--pad) + 11vh); }
+.ab-hint { grid-column: 1 / -1; color: var(--fg-2); margin-bottom: 2.4vh; }
+.ab-title { grid-column: 1 / span 9; color: var(--fg); margin: 0; }
+.ab-ln { display: block; }
+/* 一文の見出し（About の 1 画面目と各章の見出し）。試作55：大きすぎた（PC 最大 92px の About だけの段）ので、
+   文字の段の決まり（大小 2 段・中間を作らない）に戻し、本文の段 lead（15px／スマホ 14px）に収める。新しい大きさは足さない。
+   本文と同じ大きさのまま、太さ（500）と、まわりの余白・置き場所で見出しと分かるようにする（大きさで目立たせない） */
+.say { font-family: var(--jp); font-weight: 500; font-size: var(--lead); line-height: 1.85; letter-spacing: .03em; word-break: keep-all; overflow-wrap: anywhere; }
+.ab-say { grid-column: 4 / -1; margin: 0 0 20px; color: var(--fg); }
+.os-on .ab-title { opacity: 0; }
+/* 試作56：PC は一文が白い吊り照明（左上）に重なって読みにくかったので、1 画面目の左下寄り（照明の下、植物の暗い所）へ。
+   後ろにはうっすら暗いぼかし（3D の一文のシェーダー）。スマホは照明が画面に入らないので今の位置のまま */
+@media (min-width: 768px) {
+  .ab-hero { align-content: end; padding-top: 0; padding-bottom: 15vh; }
+}   /* 3D の見出しが代わり（場所と大きさは同じ） */
+
+/* 試作55：1 画面目の章の名前（押すと章のモーダル）。label の段、一文の下に小さく並べる */
+.ab-toc { grid-column: 1 / span 9; display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 3.6vh; }
+.ab-toc a { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 0; color: var(--fg); }
+.ab-toc-n { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+/* 試作59：見た目からは外す（みずさん 12/10。部屋の物のラベルから開ける）。読み上げ・Tab 用に残し、Tab で来たときだけ見せる。
+   部屋の物が出たら about.js が hidden にする（物のボタンが同じ入口）。部屋が出ないときは is-shown で見せる */
+.ab-toc[hidden] { display: none; }
+.ab-toc:not(.is-shown):not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 2. 自己紹介（試作57：みずさんの文案。下に「ふだんの自分」を body で小さく）。
+   試作70：スクロールで出していた大きな紙（試作69）はやめ、机の上の名刺から開く章（00）に。JS なしは章と同じ並び（本文の先頭）。
+   名刺らしく：名前（Kenta Mizuno）を章の見出しと同じ大きさで上に、プロフィールはラベル小・値大の 2 段で名前の値を少し大きく */
+.ab-h { grid-column: 1 / span 3; padding-top: 0.6em; color: var(--fg-2); }
+/* 試作75：名刺らしく絞る（みずさん 12/11）。冒頭の文は外し、名前を主役に大きく・その下に仕事・細い情報は小さく 2 段・ふだんの自分は下に小さく */
+.ab-introc .ab-off { margin: 30px 0 0; padding: 0; border: 0; color: var(--fg-2); font-size: 13px; line-height: 1.85; letter-spacing: .03em; }
+.ab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 本文：文に <wbr> を入れずに済むよう、和文の切れ目で折り返す（auto-phrase。効かないブラウザは普通の折り返し） */
+.ab-p { margin: 0; font-family: var(--jp); word-break: normal; line-break: strict; overflow-wrap: anywhere; }
+@supports (word-break: auto-phrase) { .ab-p { word-break: auto-phrase; } }
+.ab-off { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line-d); color: var(--fg-2); letter-spacing: .03em; }
+
+/* 3〜6. 章（試作57）：左に見出しのラベル、右に「見出し・本文」。年表・技術の一覧はその下に body・label で小さく、行の間は細い線 */
+.ab-sec { padding-bottom: 16vh; }
+.ab-c { grid-column: 4 / span 6; max-width: 37em; }
+.ab-tl { list-style: none; margin: 40px 0 0; padding: 0; border-top: 1px solid var(--line-d); color: var(--fg-2); letter-spacing: .03em; }
+.ab-tl li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); column-gap: var(--gutter); padding: 9px 0; border-bottom: 1px solid var(--line-d); align-items: baseline; }
+.ab-y { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+/* 技術の一覧：見出し・本文がないので、一覧そのものを章の中身に（上の余白なし・文字は fg） */
+.ab-sk { margin-top: 0; color: var(--fg); }
+.ab-sk li { grid-template-columns: minmax(0, 1fr); }
+.ab-sub { color: var(--fg-2); }
+
+/* おわり：トップのフッターと同じ並び（Contact・Index・©） */
+.ab-foot { padding-top: 10vh; padding-bottom: var(--pad); row-gap: 48px; }
+.ab-fc { grid-row: 1; }
+.ab-f1 { grid-column: 1 / span 5; }
+.ab-f3 { grid-column: 10 / span 3; }
+.ab-foot .cf-h { color: var(--fg-2); }
+.ab-foot .cf-mail { border-bottom-color: var(--line-d); }
+.ab-foot .cf-copy { grid-column: 1 / span 6; grid-row: 2; color: var(--fg-2); }
+/* 試作59：フッターが暗い部屋の上で読めなかった（トップ用の黒い文字のまま。みずさん 12/10）。文字はすべて白系、ラベルは少し落とした白。
+   後ろに下へ向けて濃くなる暗がりと、文字の後ろの薄い影。トップのフッターは変えない */
+.ab-foot::before { content: ""; position: absolute; inset: -12vh 0 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(18, 16, 13, 0), rgba(18, 16, 13, .58) 34%, rgba(18, 16, 13, .72)); }
+.ab-foot { text-shadow: 0 1px 10px rgba(0, 0, 0, .45); }
+.ab-foot :is(.cf-name a, .cf-list a, .cf-mail) { color: var(--fg); }
+.ab-foot :is(.cf-h, .cf-copy) { color: rgba(244, 242, 236, .74); }
+.ab-foot .cf-mail { border-bottom-color: rgba(244, 242, 236, .4); }
+
+@media (max-width: 767px) {
+  .ab-back { grid-column: 7 / -1; }
+  .ab-role { display: none; }
+  .ab-place { grid-column: 1 / span 6; grid-row: 1; }
+  .ab-hero { padding-top: calc(var(--pad) + 12svh); }
+  .ab-title { grid-column: 1 / -1; }
+  .ab-toc { grid-column: 1 / -1; gap: 2px 20px; margin-top: 24px; }
+  .ab-toc a { padding: 10px 0; }   /* 押せる高さ 44px 近く */
+  .ab-say { grid-column: 1 / -1; margin-bottom: 16px; }
+  .ab-h { grid-column: 1 / -1; margin-bottom: 24px; }
+  .ab-introc, .ab-c { grid-column: 1 / -1; }
+  .ab-off { margin-top: 32px; }
+  .ab-tl { margin-top: 32px; }
+  .ab-tl li { grid-template-columns: 8.6em minmax(0, 1fr); }
+  .ab-sk li { grid-template-columns: minmax(0, 1fr); }
+  .ab-f1, .ab-f3 { grid-column: 1 / -1; }
+  .ab-f3 { grid-row: 2; }
+  .ab-foot .cf-copy { grid-row: 3; }
+}
+
+/* 入ってくるとき：部屋が先に見えて、文字は少しぼけた所から現れる（about.js） */
+.ab-wait :is(.ab-head, .ab-hero > *, .ab-reveal) { opacity: 0; }
+/* 戻るとき：文字が先に消え、部屋だけが残る */
+.ab-leave :is(.ab-head, .ab, .ab-foot) { pointer-events: none; }
+
+/* 試作51：部屋の物が入口（about-objects.js）。ボタンは物の上いっぱいの透明な丸、目印はその少し上。読み進めると消える（--ov）
+   試作57：押せると分かるように（みずさん 12/10「押せるかどうかが分かりづらい」）。水のテーマで：
+   ・目印：滴の点と、そこから静かに広がる波紋の輪 2 重（数秒おき・物ごとに少しずらす。transform と opacity だけ＝GPU で軽い）
+   ・ラベル：目印の横に「01 Career」を常に（label の段 11px）
+   ・ホバー：物のまわりが藍でうっすら光る（物の形に近い丸い光と細い輪）＋小さな丸いカーソル「Open」（about-objects.js）
+   ・入ってすぐ一度だけ、4 つを順に一瞬ずつ光らせる（計 2 秒ほど） */
+.ab-objs { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: var(--ov, 0); --indigo: 111, 134, 198; }
+.ab-objs.is-off { visibility: hidden; }
+.ab-objs:focus-within { opacity: 1; visibility: visible; }
+.ab-obj { position: absolute; left: 0; top: 0; width: var(--s, 48px); height: var(--s, 48px); margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--fg); cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+  transform: translate(calc(var(--x, -100px) - 50%), calc(var(--y, -100px) - 50%)); }
+.ab-objs.is-off .ab-obj { pointer-events: none; }
+.ab-obj:focus { outline: none; }
+/* ホバーの光：藍の淡い丸と、縁の細い輪（物の形のマスクの代わりに、物の大きさに合わせた丸） */
+.ab-obj-glow { position: absolute; inset: -10%; border-radius: 50%; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(var(--indigo), .34), rgba(var(--indigo), .16) 62%, rgba(var(--indigo), 0));
+  box-shadow: inset 0 0 0 1px rgba(170, 186, 235, .42), 0 0 28px rgba(var(--indigo), .32); transition: opacity .5s var(--ease); }
+/* 目印：物の中心から --dy だけ上 */
+.ab-obj-mk { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translateY(var(--dy, -24px)); transition: transform .5s var(--ease); }
+.ab-obj-dot { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(250, 247, 240, .95); box-shadow: 0 0 0 3px rgba(250, 247, 240, .12), 0 0 10px rgba(205, 215, 245, .55); transition: box-shadow .5s var(--ease); }
+.ab-obj-rip { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(244, 242, 236, .75);
+  opacity: 0; will-change: transform, opacity; animation: ab-rip 4.2s cubic-bezier(.2, .6, .3, 1) infinite; animation-delay: calc(var(--d, 0s) + .2s); }
+.ab-obj-rip + .ab-obj-rip { animation-delay: calc(var(--d, 0s) + .85s); }
+.ab-obj:nth-child(2) { --d: 1.05s; }
+.ab-obj:nth-child(3) { --d: 2.1s; }
+.ab-obj:nth-child(4) { --d: 3.15s; }
+.ab-obj:nth-child(5) { --d: 0.5s; }
+/* 試作59：5 つ目＝右のモニター（トップへ戻る）。ラベルは「← Top」（番号の代わりに矢印、.arr-l）
+   試作72（みずさん 12/11「BACK ですよってことを言いたい」）：ラベルは「← トップへ戻る」の札（細い縁の丸い札、少し暗い地）で、章の名前と並んでも埋もれないように。
+   押せる所と光は、丸ではなく画面の形（横長・角の小さな丸み）に。光は藍の丸と輪ではなく、画面がふっと明るくなる（大きな薄い輪が画面に重ならない）。
+   波紋は輪が大きく画面の文字に重なるので、この目印だけなし */
+.ab-obj-top { width: calc(var(--s, 48px) * 1.16); height: calc(var(--s, 48px) * .66); border-radius: 6px; }
+.ab-obj-top .ab-obj-glow { inset: 0; border-radius: 4px; mix-blend-mode: screen; background: rgba(255, 250, 240, .17);
+  box-shadow: 0 0 0 1px rgba(255, 250, 240, .22), 0 0 30px rgba(255, 246, 228, .28); }
+.ab-obj-top .ab-obj-rip { display: none; }
+.ab-obj-top .ab-obj-tip { left: 12px; padding: 6px 12px 6px 10px; border: 1px solid rgba(250, 247, 240, .72); border-radius: 999px;
+  background: rgba(24, 22, 19, .46); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-shadow: none; letter-spacing: .1em; }
+.ab-obj-top .ab-obj-tip .arr-l { transition: transform .4s var(--ease); }
+@media (hover: hover) {
+  .ab-obj-top:hover .ab-obj-tip { background: rgba(244, 242, 236, .94); color: #22201c; border-color: transparent; }
+  .ab-obj-top:hover .ab-obj-tip .arr-l { transform: translateX(-3px); }
+}
+@keyframes ab-rip { 0% { transform: scale(.6); opacity: 0; } 8% { opacity: .7; } 55% { opacity: 0; } 100% { transform: scale(4.2); opacity: 0; } }
+.ab-objs.is-off .ab-obj-rip { animation-play-state: paused; }
+/* ラベル：目印の右に、いつも。読みやすいよう文字の後ろに薄い影 */
+.ab-obj-tip { position: absolute; left: 13px; top: 0; transform: translateY(-50%); white-space: nowrap; pointer-events: none; color: var(--fg);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .55), 0 0 14px rgba(0, 0, 0, .35); transition: opacity .45s var(--ease); }
+.ab-obj-n { color: var(--fg-2); margin-right: 6px; font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+  .ab-obj:hover .ab-obj-glow { opacity: 1; }
+  .ab-obj:hover .ab-obj-dot { box-shadow: 0 0 0 5px rgba(var(--indigo), .35), 0 0 16px rgba(205, 215, 245, .8); }
+  .ab-objs.has-cur .ab-obj { cursor: none; }
+}
+.ab-obj:focus-visible .ab-obj-glow, .ab-obj.is-open .ab-obj-glow { opacity: 1; }
+.ab-obj:focus-visible .ab-obj-dot { box-shadow: 0 0 0 2px #2b2925, 0 0 0 4px var(--fg); }
+/* 小さな丸いカーソル（PC、物の上だけ） */
+.ab-cur { position: fixed; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; display: grid; place-items: center;
+  pointer-events: none; z-index: 4; color: #f4f2ec; background: rgba(var(--indigo), .82); box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+  opacity: 0; transform: translate(var(--cx, -100px), var(--cy, -100px)) scale(.4); transition: opacity .25s var(--ease), transform .25s var(--ease); }
+.ab-cur.on { opacity: 1; transform: translate(var(--cx, -100px), var(--cy, -100px)) scale(1); }
+/* 試作72：右のモニターの上（トップへ戻る）は、明るい横長の札「← Back to Top」。矢印が左へ小さく動いて、戻る向きを見せる */
+.ab-cur.is-back { width: auto; height: 40px; margin: -20px 0 0; padding: 0 16px 0 14px; border-radius: 999px; display: flex; align-items: center; white-space: nowrap;
+  color: #22201c; background: rgba(244, 242, 236, .95); box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+  transform: translate(var(--cx, -100px), var(--cy, -100px)) translateX(-50%) scale(.4); }
+.ab-cur.is-back.on { transform: translate(var(--cx, -100px), var(--cy, -100px)) translateX(-50%) scale(1); }
+.ab-cur.is-back .arr-l { animation: ab-back-nudge 1.1s var(--ease) infinite; }
+@keyframes ab-back-nudge { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(-4px); } }
+/* 画面の外にある物（スマホで見回したとき）：端に小さな点だけ（波紋・ラベルはなし） */
+.ab-obj.is-edge { width: 44px; height: 44px; }
+.ab-obj.is-edge .ab-obj-glow, .ab-obj.is-edge .ab-obj-rip { display: none; }
+.ab-obj.is-edge .ab-obj-mk { transform: none; }
+.ab-obj.is-edge .ab-obj-dot { opacity: .7; }
+.ab-obj.is-edge .ab-obj-tip { opacity: 0; }
+.ab-obj.is-edge[data-edge="r"] .ab-obj-tip { left: auto; right: 13px; }
+.ab-obj.is-edge:is(:hover, :focus-visible) .ab-obj-tip { opacity: 1; }
+/* スマホ：物が近く並ぶので、ラベルは目印の上に（左右の物と重ならないように） */
+@media (max-width: 767px) {
+  .ab-obj-tip { left: 0; top: -12px; transform: translate(-50%, -100%); }
+  .ab-obj[data-side="l"] .ab-obj-tip { transform: translate(-10px, -100%); }
+  .ab-obj[data-side="r"] .ab-obj-tip { transform: translate(calc(-100% + 10px), -100%); }
+}
+/* 入ってすぐ一度だけ：順に一瞬ずつ光る */
+.ab-obj.is-hint .ab-obj-glow { animation: ab-hint .8s var(--ease) both; }
+.ab-obj.is-hint .ab-obj-dot { animation: ab-hint-dot .8s var(--ease) both; }
+@keyframes ab-hint { 0%, 100% { opacity: 0; } 35% { opacity: 1; } }
+@keyframes ab-hint-dot { 0%, 100% { box-shadow: 0 0 0 3px rgba(250, 247, 240, .12), 0 0 10px rgba(205, 215, 245, .55); } 35% { box-shadow: 0 0 0 8px rgba(var(--indigo), .3), 0 0 20px rgba(205, 215, 245, .95); } }
+
+/* 動きを減らす：波紋は止めて、輪だけ（1 重） */
+@media (prefers-reduced-motion: reduce) {
+  .ab-obj-glow, .ab-obj-dot, .ab-obj-mk, .ab-cur { transition: none; }
+  .ab-cur.is-back .arr-l { animation: none; }
+  .ab-obj-rip { animation: none; opacity: .4; transform: scale(2.2); }
+  .ab-obj-rip + .ab-obj-rip { display: none; }
+}
+.ab-objs.is-still .ab-obj-rip { animation: none; opacity: .4; transform: scale(2.2); }
+.ab-objs.is-still .ab-obj-rip + .ab-obj-rip { display: none; }
+
+/* 試作68：紙（.ab-paper）。トップの紙B と同じ繊維の模様（water.js で焼いている物、tools/paper68.py で陰の画に）に、紙の地合いのごく弱いむら。
+   陰の画は 8 倍に強めてあるので、乗算の不透明度で強さを決める（.22 ＝トップの紙の繊維の 1.8 倍ほど。小さな紙片でも紙と分かるように）。
+   縁は真っ直ぐすぎないよう、影を 3 枚（接地の細い影・やわらかい影・遠い影）、内側の縁にごく薄い明るさと四隅のわずかな沈み。
+   中の文字は黒（--fg を紙の上で置き換え）。モーダルのパネル（about-modal.js）で使う（試作69 の About の冒頭の紙は試作70 でなくした） */
+.ab-paper { --fg: #1b1a18; --fg-2: rgba(27, 26, 24, .56); --line-d: rgba(27, 26, 24, .12);
+  position: relative; color: var(--fg); background: #f6f4ee; border-radius: 2px; isolation: isolate; text-shadow: none;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .1), 0 14px 30px -12px rgba(0, 0, 0, .34), 0 40px 90px rgba(0, 0, 0, .22); }
+.ab-paper::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: url(/paper/paper-b-shade-512.jpg) 0 0 / 512px 512px repeat; mix-blend-mode: multiply; opacity: .22; }
+.ab-paper::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 0 60px rgba(110, 90, 60, .06); }
+.ab-paper a { color: var(--fg); }
+
+/* 試作66：章のモーダルは、部屋の上に浮かぶ明るい紙のパネルに（みずさん 12/11「モーダルではあってほしい」「もう少し見えやすく」）。
+   試作64 の全面の文字だけの形と、試作55〜63 の暗い角丸の箱はやめた。紙色（トップの紙B）に黒い文字、角は小さく、影はやわらかく 1 枚、区切り線なし。
+   部屋は少し暗く・軽くぼかすだけ（about.js の modal.v ＋ここの薄い幕）。PC は幅 780px、スマホは下から出るシート。
+   パネルの中は黒い文字の配色（--fg などをパネルで置き換える）。本文 16.5px・行間 1.9、見出しは一段大きく、番号は小さく上に（01 / 03） */
+.ab-dlg { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: transparent; overflow: hidden; }
+.ab-dlg[open] { display: grid; place-items: center; }
+.ab-dlg::backdrop { background: rgba(16, 14, 12, .26); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); opacity: 0; transition: opacity .35s ease; }
+.ab-dlg.is-in::backdrop { opacity: 1; }   /* 開く・閉じるで幕も静かに（about-modal.js の is-in） */
+html.ab-dlg-open .ab-objs { opacity: 0; transition: opacity .3s ease; }   /* 部屋の目印のラベルはパネルの後ろで邪魔なので隠す */
+.ab-dlg-in { display: flex; flex-direction: column; width: min(780px, calc(100vw - var(--pad) * 2)); max-height: min(84svh, 860px); }   /* 紙は .ab-paper（試作68） */
+.ab-dlg-head, .ab-dlg-foot { display: flex; justify-content: space-between; align-items: center; padding: 18px 40px 0 56px; }
+.ab-dlg-foot { padding: 0 56px 22px; }
+.ab-dlg-n { margin: 0; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.ab-dlg button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--fg); background: none; border: 0; cursor: pointer; }
+.ab-dlg-x { margin-right: -10px; }
+.ab-dlg-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.ab-dlg button:hover { opacity: .55; transition: opacity .4s var(--ease); }
+.ab-dlg button:focus-visible, .ab-dlg .ab-h:focus-visible { outline: 1px solid var(--fg); outline-offset: 4px; }
+.ab-dlg .ab-h:focus { outline: none; }
+.ab-dlg-next { margin-left: auto; }
+.ab-dlg button[hidden] { display: none; }   /* 試作59：最後の章で「次」が残っていた（display が hidden に勝っていた） */
+.ab-dlg-foot .ab-pn { color: var(--fg-2); margin: 0 .6em; font-variant-numeric: tabular-nums; }
+.ab-dlg-foot button { justify-content: flex-start; }
+.ab-dlg-next .arr-r { width: .8em; height: .6em; margin-left: .5em; fill: none; stroke: currentColor; stroke-width: calc(1em * 1.35 / 13); vector-effect: non-scaling-stroke; overflow: visible; }
+.ab-dlg-body { overflow-y: auto; overscroll-behavior: contain; padding: 22px 56px 40px; }
+.ab-dlg .ab-sec { display: block; padding: 0; }
+.ab-dlg .ab-sec[hidden] { display: none; }
+.ab-dlg .ab-h { padding: 0; margin-bottom: 14px; color: var(--fg-2); }
+.ab-dlg .ab-c { max-width: none; }
+.ab-dlg .ab-say { font-size: clamp(22px, 1.9vw, 27px); line-height: 1.5; letter-spacing: .02em; font-weight: 500; margin: 0 0 22px; }
+.ab-dlg :is(.ab-p, .ab-vp) { font-size: 16.5px; line-height: 1.9; letter-spacing: .03em; opacity: 1; }
+.ab-dlg .ab-vh { font-size: 18.5px; line-height: 1.6; margin-bottom: 8px; }
+.ab-dlg .ab-tl { font-size: 14px; color: var(--fg-2); }
+.ab-dlg .ab-sk { font-size: 16px; color: var(--fg); }
+.ab-dlg .ab-lnk { border-bottom-color: rgba(27, 26, 24, .3); }
+html.ab-dlg-open { overflow: hidden; }
+@media (max-width: 767px) {
+  .ab-dlg[open] { place-items: end stretch; }
+  .ab-dlg-in { width: 100%; max-height: 88svh; border-radius: 4px 4px 0 0; }
+  .ab-dlg-head { padding: 10px calc(var(--pad) - 6px) 0 var(--pad); }
+  .ab-dlg-foot { padding: 4px var(--pad) calc(10px + env(safe-area-inset-bottom)); }
+  .ab-dlg-body { padding: 14px var(--pad) 28px; }
+  .ab-dlg .ab-say { font-size: 20px; margin-bottom: 16px; }
+  .ab-dlg :is(.ab-p, .ab-vp) { font-size: 15.5px; }
+  .ab-dlg .ab-vh { font-size: 17px; }
+}
+
+/* 試作64：大切にしていること（(1)(2)(3)）とプロフィールの表。番号・見出し・本文の 3 段、線や箱は使わない */
+.ab-vals { list-style: none; margin: 0; padding: 0; display: grid; gap: 44px; }
+.ab-vals li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); column-gap: var(--gutter); }
+.ab-vn { grid-row: 1 / span 3; padding-top: .35em; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.ab-vh { margin: 0 0 8px; font-weight: 500; color: var(--fg); }
+.ab-vp { margin: 0; color: var(--fg); opacity: .86; }
+.ab-vl { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 14px 0 0; }
+.ab-lnk { display: inline-flex; align-items: center; min-height: 32px; color: var(--fg); border-bottom: 1px solid rgba(244, 242, 236, .3); }
+.ab-lnk .arr { width: .7em; height: .7em; margin-left: .45em; fill: none; stroke: currentColor; stroke-width: calc(1em * 1.35 / 13); vector-effect: non-scaling-stroke; overflow: visible; }
+.ab-vl .ab-lnk { min-height: 0; padding: 10px 0 2px; }
+/* 試作69：プロフィールの表。小さなラベルと大きめの値の 2 段を、2 列のグリッドに（線・箱なし）。いつからは値を 1 行に、補足は下に小さく */
+.ab-prof { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 0; }
+.ab-prof div { display: grid; gap: 4px; align-content: start; }
+.ab-prof dt { color: var(--fg-2); }
+.ab-prof dd { margin: 0; color: var(--fg); }
+.ab-prof .ab-prof-name, .ab-prof .ab-prof-job { grid-column: 1 / -1; }
+.ab-prof .ab-prof-name dd { font-size: clamp(34px, 3.1vw, 44px); line-height: 1.2; letter-spacing: .14em; font-weight: 500; }
+.ab-prof .ab-card-name { display: block; margin-top: 12px; font-size: 11px; line-height: 1; letter-spacing: .26em; color: var(--fg-2); }
+.ab-prof .ab-prof-job dd { margin-top: 18px; font-size: 16px; line-height: 1.5; letter-spacing: .04em; }
+.ab-prof .ab-prof-s { margin-top: 34px; padding-top: 14px; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, var(--fg) 18%, transparent); }
+.ab-prof .ab-prof-s dd { font-size: 14px; line-height: 1.5; letter-spacing: .03em; }
+.ab-prof .ab-pv-sub { display: block; margin-top: 2px; font-size: 11.5px; color: var(--fg-2); letter-spacing: .06em; white-space: nowrap; }
+.ab-prof .ab-lnk { min-height: 0; border-bottom: 0; }
+/* PC のモーダルでは、パネルを名刺の比率（91:55）の横長に。中身は上（名前・仕事）と下（細い情報・ふだんの自分）に分ける */
+@media (min-width: 768px) {
+  .ab-dlg-in:has(#intro:not([hidden])) { aspect-ratio: 91 / 55; width: min(780px, calc(100vw - var(--pad) * 2), calc(84svh * 91 / 55)); }
+  .ab-dlg-in:has(#intro:not([hidden])) .ab-dlg-body { flex: 1; display: flex; }
+  .ab-dlg #intro:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
+  .ab-dlg #intro .ab-introc { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .ab-dlg #intro .ab-off { margin-top: 18px; }
+}
+@media (max-width: 767px) {
+  .ab-vals { gap: 36px; }
+  .ab-vals li { grid-template-columns: 2.6em minmax(0, 1fr); }
+  .ab-prof { column-gap: 20px; }
+  .ab-prof .ab-prof-name dd { font-size: 30px; }
+  .ab-prof .ab-prof-job dd { margin-top: 14px; font-size: 15px; }
+  .ab-prof .ab-prof-s { margin-top: 26px; }
+  .ab-prof .ab-prof-s dd { font-size: 13.5px; }
+  .ab-introc .ab-off { margin-top: 24px; }
+}

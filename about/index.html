@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja" class="about-page">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About — 意図を汲み、心が動く形に — Kenta Mizuno</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="意図を汲み、心が動く形に。デザインの意図を、人の心が動く形にして、最後まで自分の目で仕上げる Web の実装者です。経歴・技術・大切にしていること。" />
+  <meta property="og:type" content="profile" />
+  <meta property="og:site_name" content="Kenta Mizuno" />
+  <meta property="og:title" content="About — 意図を汲み、心が動く形に — Kenta Mizuno" />
+  <meta property="og:description" content="意図を汲み、心が動く形に。デザインの意図を、人の心が動く形にして、最後まで自分の目で仕上げる Web の実装者です。経歴・技術・大切にしていること。" />
+  <link rel="canonical" href="https://mizunokenta.com/about/" />
+  <meta property="og:url" content="https://mizunokenta.com/about/" />
+  <meta property="og:image" content="https://mizunokenta.com/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="fonts-css" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/about.css" />
+  <!-- 文字はあとから現れる（JS が届く前に一瞬見えないように、ここで隠しておく）。
+       試作54：トップから入ってくるときは swup で同じページのまま（入りきった絵を受け取る pf-in・pf-shot はなくした） -->
+  <script>
+    (function () {
+      var h = document.documentElement, q = new URLSearchParams(location.search).get('motion');
+      if (q !== 'off' && !(matchMedia('(prefers-reduced-motion: reduce)').matches && q !== 'on')) h.classList.add('ab-wait');
+    })();
+  </script>
+</head>
+<body>
+  <!-- ページの「こっち側」の部屋（other-side.js、three.js）は、JS が #swup の外に置く（トップと同じ canvas.os-cv）。
+       湾曲した壁に大きな見出しの一文。文字の後ろに、少しぼかして暗く -->
+  <!-- 試作54：swup が入れ替える所（app.js） -->
+  <div id="swup">
+
+  <header class="ab-head grid">
+    <a class="label ab-back" href="/" data-room-back><svg class="arr-l" viewBox="0 0 10 10" aria-hidden="true"><path d="M10 5H1M4.6 1.4 1 5l3.6 3.6"/></svg>Portfolio</a>
+    <p class="label ab-role">Web Developer<br />Creative Coding</p>
+    <p class="label ab-place">Based in Osaka, JP</p>
+  </header>
+
+  <!-- 試作51：部屋の物が中身の入口（about-objects.js）。試作55：押すと章のモーダル。
+       試作57：押せると分かるように、物の上に滴の点と静かに広がる波紋の輪（2 重）、横に「01 経歴」のラベルを常に出す（みずさん 12/10） -->
+  <nav class="ab-objs" aria-label="部屋の物から章へ・トップへ" hidden>
+    <!-- 試作70：机の上の名刺＝自己紹介（みずさん 12/11「A で、名刺にしよう」）。章の並びの最初（00）。最初の案内もここから光る -->
+    <a class="ab-obj ab-obj-card" href="#intro" data-sec="intro" aria-label="机の上の名刺：自己紹介へ"><span class="ab-obj-glow" aria-hidden="true"></span><span class="ab-obj-mk" aria-hidden="true"><span class="ab-obj-rip"></span><span class="ab-obj-rip"></span><span class="ab-obj-dot"></span><span class="ab-obj-tip label"><span class="ab-obj-n">00</span>自己紹介</span></span></a>
+    <a class="ab-obj" href="#career" data-sec="career" aria-label="ラジオ：経歴へ"><span class="ab-obj-glow" aria-hidden="true"></span><span class="ab-obj-mk" aria-hidden="true"><span class="ab-obj-rip"></span><span class="ab-obj-rip"></span><span class="ab-obj-dot"></span><span class="ab-obj-tip label"><span class="ab-obj-n">01</span>経歴</span></span></a>
+    <a class="ab-obj" href="#skills" data-sec="skills" aria-label="左のモニター（コードエディタ）：技術へ"><span class="ab-obj-glow" aria-hidden="true"></span><span class="ab-obj-mk" aria-hidden="true"><span class="ab-obj-rip"></span><span class="ab-obj-rip"></span><span class="ab-obj-dot"></span><span class="ab-obj-tip label"><span class="ab-obj-n">02</span>技術</span></span></a>
+    <!-- 試作64：学びの章はなくし、同じ本棚から「大切にしていること」を開く（みずさん 12/11） -->
+    <a class="ab-obj" href="#values" data-sec="values" aria-label="ラジオの下の本棚：大切にしていることへ"><span class="ab-obj-glow" aria-hidden="true"></span><span class="ab-obj-mk" aria-hidden="true"><span class="ab-obj-rip"></span><span class="ab-obj-rip"></span><span class="ab-obj-dot"></span><span class="ab-obj-tip label"><span class="ab-obj-n">03</span>大切にしていること</span></span></a>
+    <!-- 試作59：右のモニター（さっきまで見ていたトップのページが映る画面）＝トップへ戻る（みずさん 12/10）。戻りはヘッダーの Portfolio と同じ転換 -->
+    <!-- 試作72：ラベルは「← トップへ戻る」の札（ほかの章の名前と見分けがつくように。みずさん 12/11「BACK ですよってことを言いたい」）。前：「← Top」 -->
+    <a class="ab-obj ab-obj-top" href="/" data-room-back data-sec="top" aria-label="右のモニター：トップへ戻る"><span class="ab-obj-glow" aria-hidden="true"></span><span class="ab-obj-mk" aria-hidden="true"><span class="ab-obj-rip"></span><span class="ab-obj-rip"></span><span class="ab-obj-dot"></span><span class="ab-obj-tip label"><svg class="arr-l" viewBox="0 0 10 10" aria-hidden="true"><path d="M10 5H1M4.6 1.4 1 5l3.6 3.6"/></svg>トップへ戻る</span></span></a>
+  </nav>
+
+  <main class="ab">
+    <!-- 1. 見出し：小さなラベル「About」と、何者かが伝わる一文（試作53、みずさん 12/10）。試作56：「意図を汲み、心に届く形に。」に（みずさん 12/10）。試作73：「意図を汲み、心が動く形に」に（トップのひとことと同じ、句点なし。みずさん 12/11）。
+         3D の壁の一文が見えているときは、この h1 は読み上げ用（見た目は隠す。壁の一文は h1 の行の位置と大きさに合わせて描く） -->
+    <section class="ab-hero grid">
+      <p class="label ab-hint">About</p>
+      <h1 class="say ab-title"><span class="ab-ln">意図を汲み、</span><span class="ab-ln">心が<wbr>動く<wbr>形に</span></h1>
+      <!-- 試作55：章の名前（押すと章のモーダルが開く。JS なしは下の章へ移るだけ）。
+           試作59：見た目からは外す（部屋の物のラベルから開ける。みずさん 12/10）。読み上げ・Tab 用に残し、Tab で来たときだけ見せる -->
+      <nav class="ab-toc" aria-label="章">
+        <a class="label" href="#intro"><span class="ab-toc-n" aria-hidden="true">00</span>自己紹介</a>
+        <a class="label" href="#career"><span class="ab-toc-n" aria-hidden="true">01</span>経歴</a>
+        <a class="label" href="#skills"><span class="ab-toc-n" aria-hidden="true">02</span>技術</a>
+        <a class="label" href="#values"><span class="ab-toc-n" aria-hidden="true">03</span>大切にしていること</a>
+      </nav>
+    </section>
+
+    <!-- 2. 自己紹介（試作57：みずさんの文案。試作69：冒頭の文はトップのひとことと別の文に。文は書き換えない）。
+         試作70：スクロールで出す大きな紙はやめ、机の上の名刺から開く章（00）に（みずさん 12/11）。JS なしはここ（本文の先頭）に並ぶ。
+         名刺らしく、名前のラベル（KENTA MIZUNO）を上に、プロフィールはラベル小・値大の 2 段（名前の値は少し大きく） -->
+    <section class="ab-sec ab-intro grid ab-reveal" id="intro">
+      <p class="label ab-h">自己紹介</p>
+      <!-- 試作75：名刺らしく絞る（みずさん 12/11）。冒頭の文（はじめまして…）は外した（トップのひとこと・経歴と重なるため）。
+           名前を主役に大きく、その下に仕事。細い情報（いつから・SNS）はラベル小・値の 2 段で小さく、ふだんの自分は下に小さく。文は書き換えない -->
+      <div class="ab-c ab-introc">
+        <dl class="ab-prof ab-card">
+          <div class="ab-prof-name"><dt class="ab-sr">名前</dt><dd>水野 健太<span class="label ab-card-name" lang="en">Kenta Mizuno</span></dd></div>
+          <div class="ab-prof-job"><dt class="ab-sr">仕事</dt><dd class="body">Web の実装（フロントエンド）</dd></div>
+          <div class="ab-prof-s"><dt class="label">いつから</dt><dd class="body">2022年〜<span class="ab-pv-sub">フリーランス 2024.12〜</span></dd></div>
+          <div class="ab-prof-s"><dt class="label">SNS</dt><dd class="body"><a class="ab-lnk" href="https://x.com/mizuno_web" target="_blank" rel="noopener">X（@mizuno_web）<svg class="arr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></a></dd></div>
+        </dl>
+        <p class="body ab-off">仕事の外では、子どもとの時間がいちばん。写真と山登りが好きです（山は最近なかなか行けていませんが）。</p>
+      </div>
+    </section>
+
+    <!-- 3〜6. 章。試作55：JS があるときは、部屋の物・上の章の名前から開くモーダルの中へ移す（about-modal.js）。JS なしはここに縦に並ぶ。
+         試作57：各章は「見出し・本文」を主に、年表・技術の一覧はその下に小さく（文はみずさんの文案 12/10 のまま） -->
+    <!-- 3. 経歴。年表の年は職務経歴書とみずさんの答え（12/10）に合わせる -->
+    <section class="ab-sec grid ab-reveal" id="career">
+      <p class="label ab-h">経歴</p>
+      <div class="ab-c">
+        <h2 class="say ab-say">放送設備の<wbr>保守から、<wbr>Web の<wbr>実装へ。</h2>
+        <p class="lead ab-p">止められない放送設備の保守を7年。運用されるものの扱い方はここで身につきました。2022年に独学で Web の道へ進み、制作会社でのコーディングを経て、2024年12月からフリーランスとして実装を続けています。相手の意図を汲み取り、自分のできる範囲で最大限の価値を提供することを大切にしています。</p>
+        <ol class="ab-tl body">
+          <li><span class="label ab-y">2011–2015</span><span>大学（情報メディア）</span></li>
+          <li><span class="label ab-y">2015–2022</span><span>放送無線設備の保守</span></li>
+          <li><span class="label ab-y">2022</span><span>ウェブデザイン技能検定 3級・2級</span></li>
+          <li><span class="label ab-y">2022.11–2024.11</span><span>Web 制作会社</span></li>
+          <li><span class="label ab-y">2024.12–</span><span>フリーランス</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4. 使える技術：見出しと本文はなし（みずさん 12/10「文やタイトル無くていいです」）。一覧だけ -->
+    <section class="ab-sec grid ab-reveal" id="skills">
+      <p class="label ab-h">技術</p>
+      <div class="ab-c">
+        <ul class="ab-tl ab-sk body">
+          <li><span>HTML / CSS / JS</span></li>
+          <li><span>GSAP</span></li>
+          <li><span>WebGL / GLSL / Three.js</span></li>
+          <li><span>WordPress</span></li>
+          <li><span>Vite / Astro</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. 大切にしていること（試作64、みずさん 12/11 の組み替え）。学びの章はなくし、その本文は (1) にそのまま。(2)(3) は文案どおり（文は書き換えない）。
+         試作66：人口のかたちのリンクと本文の最後の一文は外した。試作76：(1)(2)(3) を 12/11 決定の文に丸ごと差し替え、Lab へのリンク（行き先・新しいタブは同じ）は (3) の下へ（みずさん 12/11） -->
+    <section class="ab-sec grid ab-reveal" id="values">
+      <p class="label ab-h">大切にしていること</p>
+      <div class="ab-c">
+        <ol class="ab-vals">
+          <li>
+            <span class="label ab-vn" aria-hidden="true">(1)</span>
+            <h3 class="lead ab-vh">作って学ぶ。</h3>
+            <p class="body ab-vp">Awwwards などで新しい表現を見ては、AI と一緒に仕組みを調べて、自分の手で再現してみます。変化の激しい業界だからこそ、常に新しい情報に触れ、手を動かして学ぶことを続けています。</p>
+          </li>
+          <li>
+            <span class="label ab-vn" aria-hidden="true">(2)</span>
+            <h3 class="lead ab-vh">一人では届かない所へ。</h3>
+            <p class="body ab-vp">一人で実装してきたからこそ、チームで考えを持ち寄ったときの力の大きさを感じています。それぞれの価値観や得意な領域を掛け合わせ、新しい可能性へ広げる仕事がしたい。そのために、コミュニケーションを大切にしています。</p>
+          </li>
+          <li>
+            <span class="label ab-vn" aria-hidden="true">(3)</span>
+            <h3 class="lead ab-vh">楽しんで、作る。</h3>
+            <p class="body ab-vp">普段の何気ない景色でも、ファインダーを覗くと、新しい気づきや心地よさに出会えます。そんな「なんか良いよね」を Web の形にし直せたら、仕事はもっと楽しくなる。楽しんで作ってこそ、神は細部に宿ると信じています。</p>
+            <p class="ab-vl"><a class="label ab-lnk" href="https://lab-2fs.pages.dev/" target="_blank" rel="noopener">Lab を見る<svg class="arr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></a></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ab-foot grid ab-reveal">
+    <div class="ab-fc ab-f1">
+      <p class="label cf-h">Contact</p>
+      <p class="lead cf-name"><a href="https://x.com/mizuno_web" target="_blank" rel="noopener">Kenta Mizuno<svg class="arr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></a></p>
+      <a class="lead cf-mail" href="mailto:info@mizunokenta.com">info@mizunokenta.com</a>
+    </div>
+    <div class="ab-fc ab-f3">
+      <p class="label cf-h">Index</p>
+      <!-- 試作77：Works・Client work は外した（みずさん 12/11）。試作79：Top を戻す（みずさん 12/11「ここには Top を入れたい」）。
+           順はトップの Index（About／Lab）に合わせて Top が先。戻りは右上の Portfolio・モニターと同じ逆回し（swup、JS なしはふつうのリンク） -->
+      <ul class="cf-list body">
+        <li><a href="/" data-room-back>Top</a></li>
+        <li><a href="https://lab-2fs.pages.dev/" target="_blank" rel="noopener">Lab<svg class="arr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9 9 1M2.6 1H9v6.4"/></svg></a></li>
+      </ul>
+    </div>
+    <p class="label cf-copy">© 2026 Kenta Mizuno</p>
+  </footer>
+
+  <p class="fps label" id="fps" hidden></p>
+  </div>
+  <script type="module" src="/src/about.js"></script>
+</body>
+</html>

@@ -1,0 +1,507 @@
+/* 紙と藍
+   数値ルール（report 6-2）：左右 2.8vw / スマホ 5vw、12 カラム・ガター 0.7vw、
+   文字は mega / lead・body / label の 3 段、ease は 1 本。紙色と藍は固定。
+   試作30：本文は Okada さんの大きさに（巨大な見出しと小さな本文の 2 段。中間サイズを使わない）。
+   lead＝和文の本文 15px（行間 1.85・字間 .03em）、body＝表・一覧 13px、label＝11px。vw で伸ばさない */
+:root {
+  --paper: #fafaf8;   /* 水彩紙。凹凸と繊維は WebGL で乗算 */
+  --ink: #111;
+  --ink-2: #5c5c56;
+  --line: rgba(17, 17, 17, 0.2);
+  --pad: 2.8vw;
+  --gutter: 0.7vw;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --mega: clamp(72px, 16vw, 280px);
+  --lead: 15px;
+  --body: 13px;
+  --label: 11px;
+  --gap-section: 24vh;
+  --sans: "Inter Tight", "Noto Sans JP", system-ui, sans-serif;
+  --jp: "Noto Sans JP", "Inter Tight", system-ui, sans-serif;
+}
+@media (max-width: 767px) {
+  :root { --pad: 5vw; --gutter: 2vw; --mega: 21vw; --lead: 14px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--jp);
+  font-size: var(--body);
+  line-height: 1.9;
+  -webkit-font-smoothing: antialiased;
+}
+p, h1, h2, h3, figure, dl, dd { margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  padding-inline: var(--pad);
+}
+
+/* 試作55：About にいる間、トップの #swup は隠して取っておく（app.js）。隠すだけなのでレイアウトが残り、戻すときに組み直さない */
+.pf-held { content-visibility: hidden; }
+/* 試作55：About の文字を見えない所で一度組んでおく（main.js の preloadAbout） */
+.about-warm { position: absolute; left: 0; top: 0; width: 100%; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+/* 文字の 3 段 */
+.mega {
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: var(--mega);
+  letter-spacing: -0.03em;
+  line-height: 0.88;
+}
+.lead { font-size: var(--lead); line-height: 1.85; letter-spacing: .03em; }
+.body { font-size: var(--body); line-height: 1.9; }
+.label {
+  font-family: var(--sans);
+  font-size: var(--label);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* 水彩紙と藍：文字の上に乗算で重ねる（白＝変化なし）。文字は HTML のまま */
+#water {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+main { position: relative; }
+
+/* ローディング：紙の上に 1 滴。落ちた所からにじんで、ページが現れる（main は .loading の間は隠す） */
+.loader { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.loader-drop {
+  position: absolute; left: 0; top: 0;
+  width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.55) 0 12%, rgba(42,69,112,.9) 38%, rgba(20,34,60,.95) 100%);
+  opacity: 0;
+}
+/* JS が届くまで：筆先に滴がふくらんで、ゆっくり息をする（速く届けば見えない：0.35 秒待ってから出る） */
+.loader-bead {
+  position: absolute; left: -99px; top: -99px;
+  width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.55) 0 12%, rgba(42,69,112,.9) 38%, rgba(20,34,60,.95) 100%);
+  opacity: 0; transform: scale(.3);
+}
+.loader-bead.on { animation: bead-swell 1.4s cubic-bezier(.22,1,.36,1) .35s forwards, bead-breathe 2.4s ease-in-out 1.75s infinite; }
+/* 試作52：進み具合。左下に細い線、藍がにじみながら右へしみていく（にじみの先はぼける）。数字は小さく */
+.loader-prog { position: absolute; left: var(--pad); bottom: var(--pad); display: flex; align-items: center; gap: 14px; opacity: 0; transition: opacity .6s ease; }
+.loader-prog.on { opacity: 1; }
+.loader-line { position: relative; width: 132px; height: 1px; background: rgba(42, 69, 112, .14); overflow: visible; }
+.loader-line i { position: absolute; left: 0; top: -1px; height: 3px; width: calc(var(--p, 0) * 100%); border-radius: 2px;
+  background: linear-gradient(90deg, rgba(42, 69, 112, .85), rgba(42, 69, 112, .7) calc(100% - 10px), rgba(42, 69, 112, 0));
+  filter: blur(.4px); transition: width .35s cubic-bezier(.22,1,.36,1); }
+.loader-pct { color: rgba(42, 69, 112, .7); font-variant-numeric: tabular-nums; min-width: 3ch; }
+@keyframes bead-swell { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes bead-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12, 1.18); } }
+html.loading main { opacity: 0; }
+/* 上限を超えて先にページを出したとき：届いていない作品の画は、紙の上で静かに待ち、届いたらふわっと現れる */
+.works-frame .wf-gl, .works-frame .wf img { transition: opacity .9s ease; }
+.works-frame.wait { animation: frame-wait 2.4s ease-in-out infinite; }
+.works-frame.wait .wf-gl, .works-frame.wait .wf img { opacity: 0; }
+@keyframes frame-wait { 0%, 100% { background-color: rgba(42,69,112,.04); } 50% { background-color: rgba(42,69,112,.1); } }
+html.loading, html.loading body { overflow: hidden; }
+main { transition: opacity 0s; }
+
+/* 1. ファーストビュー：見出しは「Portfolio / Developer」、名前は隅のラベルだけ */
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  align-content: end;
+  padding-bottom: var(--pad);
+}
+.hero-title {
+  grid-column: 1 / -1;
+  position: relative;
+  margin-bottom: 0.02em;
+}
+.hero-title > span { display: block; }
+.hero-title .t2 { padding-left: 0.9em; }
+/* 「紙に押した跡（淡）」と「水が染めた墨」の 2 枚。墨は水の広がりに合わせてマスクで現れる */
+.ink-base { color: var(--ink); opacity: 0.07; }
+.ink-fill {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  --r: 0%;
+  bottom: -0.25em;      /* p のディセンダーも染める */
+  -webkit-mask-image: radial-gradient(circle at var(--ox, 30%) var(--oy, 60%), #000 calc(var(--r) - 12%), transparent var(--r));
+  mask-image: radial-gradient(circle at var(--ox, 30%) var(--oy, 60%), #000 calc(var(--r) - 12%), transparent var(--r));
+}
+.hero-role, .hero-place { position: absolute; top: var(--pad); }
+.hero-role { left: calc(var(--pad) + (100vw - 2 * var(--pad) + var(--gutter)) / 12 * 3); }
+.hero-place { left: calc(var(--pad) + (100vw - 2 * var(--pad) + var(--gutter)) / 12 * 6); }
+.hero-scroll { position: absolute; right: var(--pad); bottom: var(--pad); color: var(--ink-2); }
+@media (max-width: 767px) {
+  .hero { padding-bottom: 20svh; }
+  .hero-title .t2 { padding-left: 0; }
+  .hero-scroll { bottom: calc(20svh - 4.4em); }
+  .hero-role { left: var(--pad); }
+  .hero-place { left: var(--pad); top: calc(var(--pad) + 3.3em); }   /* 試作62：右上は About に譲り、役割の下へ（前は右上・右寄せ） */
+}
+/* 「Scroll」の下：細い線の中を藍の 1 滴が上から下へ伝い、下で少し溜まって消える（試作33。CSS だけ、WebGL は使わない）。
+   文字の位置・大きさはそのまま、線は文字の下に吊るす。PC は下の余白に収まる長さ、スマホは 64px。
+   紙A：藍がにじみながら線をつたう（後ろに染みの尾）／紙B：光と映り込みのある小さな水の滴。スクロールし始めたら消え、見えない間は止める */
+.hero-scroll .sc {
+  --sc-len: max(24px, calc(var(--pad) - 15px));   /* 1440 で 27px。下で溜まる滴まで画面に収める */
+  --sc-t: 2.3s;
+  --sc-ease: cubic-bezier(.22, 1, .36, 1);
+  position: absolute; left: 50%; top: calc(100% + 5px);
+  width: 1px; height: var(--sc-len);
+  transition: opacity .5s var(--ease);
+}
+.hero-scroll .sc::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .4; }
+.sc-trail, .sc-drop { position: absolute; left: 0; top: 0; display: block; }
+.sc-trail {
+  left: -1px; width: 3px; height: 100%;
+  background: linear-gradient(to bottom, rgba(42,69,112,0), rgba(42,69,112,.32) 55%, rgba(42,69,112,.6));
+  filter: blur(.7px);
+  transform-origin: 50% 0; transform: scaleY(0); opacity: 0;
+  animation: sc-a-trail var(--sc-t) linear infinite;
+}
+.sc-drop {
+  width: 7px; height: 7px; margin: -3.5px 0 0 -3px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(42,69,112,.88) 0 22%, rgba(42,69,112,.5) 45%, rgba(42,69,112,.16) 62%, rgba(42,69,112,0) 72%);
+  filter: blur(.35px);
+  opacity: 0;
+  animation: sc-a-drop var(--sc-t) linear infinite;
+}
+@keyframes sc-a-drop {
+  0% { transform: translateY(-2px) scale(.3); opacity: 0; }
+  12% { transform: translateY(0) scale(1); opacity: 1; animation-timing-function: var(--sc-ease); }
+  68% { transform: translateY(var(--sc-len)) scale(1.1, 1); opacity: 1; animation-timing-function: ease-out; }
+  82% { transform: translateY(var(--sc-len)) scale(2, 1.15); opacity: .85; }
+  100% { transform: translateY(var(--sc-len)) scale(2.6, 1.25); opacity: 0; }
+}
+@keyframes sc-a-trail {
+  0% { transform: scaleY(0); opacity: 0; }
+  12% { transform: scaleY(0); opacity: .9; animation-timing-function: var(--sc-ease); }
+  68% { transform: scaleY(1); opacity: .8; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+/* 紙B：はじかれた水の玉。落ちる間は少し縦に伸び、下でつぶれて丸く溜まり、すっと引く。尾は残さない */
+.paper-b .sc-trail { display: none; }
+.paper-b .sc-drop {
+  background: radial-gradient(circle at 36% 30%, rgba(255,255,255,.85) 0 13%, rgba(255,255,255,0) 22%),
+              radial-gradient(circle at 60% 78%, rgba(170,200,235,.55) 0 10%, rgba(170,200,235,0) 24%),
+              radial-gradient(circle at 50% 50%, rgba(42,69,112,.88) 0 48%, rgba(20,34,60,.96) 72%);
+  box-shadow: 0 1px 1.5px rgba(20,34,60,.28);
+  width: 6px; height: 6px; margin: -3px 0 0 -2.5px; filter: none;
+  animation-name: sc-b-drop;
+}
+@keyframes sc-b-drop {
+  0% { transform: translateY(-2px) scale(.3); opacity: 0; }
+  14% { transform: translateY(0) scale(1); opacity: 1; animation-timing-function: var(--sc-ease); }
+  66% { transform: translateY(var(--sc-len)) scale(.88, 1.18); opacity: 1; animation-timing-function: cubic-bezier(.34, 1.6, .5, 1); }
+  78% { transform: translateY(var(--sc-len)) scale(1.28, .86); opacity: 1; }
+  88% { transform: translateY(var(--sc-len)) scale(1.15); opacity: .9; }
+  100% { transform: translateY(var(--sc-len)) scale(.5); opacity: 0; }
+}
+/* スクロールし始めたら消す。消えきったら止める */
+.sc-away .hero-scroll .sc { opacity: 0; }
+.sc-stop .hero-scroll :is(.sc-trail, .sc-drop) { animation-play-state: paused; }
+/* 動きを減らす設定：滴は線の下で止まったまま */
+:root.still .hero-scroll :is(.sc-trail, .sc-drop) { animation: none; }
+:root.still .hero-scroll .sc-drop { transform: translateY(var(--sc-len)); opacity: 1; }
+@media (max-width: 767px) {
+  .hero-scroll .sc { --sc-len: 64px; }
+}
+
+/* 2. ひとこと */
+.intro { padding-top: var(--gap-section); padding-bottom: var(--gap-section); }
+.intro-no { grid-column: 1 / span 3; padding-top: 0.6em; }
+/* 試作58：About の一文を見出しに（本文と同じ lead の大きさ・500。About ページの .say） */
+.intro-say { grid-column: 7 / span 5; margin: 0 0 20px; }
+.intro-text { grid-column: 7 / span 5; max-width: 37em; word-break: keep-all; overflow-wrap: anywhere; }
+.intro-text.ab-p { word-break: keep-all; }   /* 試作73：.ab-p（auto-phrase）より keep-all＋<wbr> を優先（1 文ずつ改行、文節の所だけで折り返す） */   /* 1 行 35〜37 字で止める（1920 でも伸ばさない）。試作58：本文は .ab-p（about.css）で和文の切れ目で折り返す */
+@media (max-width: 767px) {
+  .intro-no { grid-column: 1 / -1; margin-bottom: 24px; }
+  .intro-text, .intro-say { grid-column: 1 / -1; }
+}
+
+/* 3. 作品：ピン留め。大きく見せる作品 1 つにつき 130vh 分スクロール。章の見出しは小さなラベルだけ */
+.works { --n: 4; height: calc(100svh + (var(--n) - 1) * 130vh); position: relative; }
+.works-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  z-index: 3;            /* sticky は重なりの箱を作るので、ここで紙の乗算より上に出す（作品の色を汚さない） */
+  grid-template-rows: auto 1fr auto;
+  padding-top: var(--pad);
+  padding-bottom: var(--pad);
+  row-gap: 2vh;
+}
+.works-label { grid-column: 1 / span 2; grid-row: 1; color: var(--ink-2); }
+.works-count { grid-column: 1 / span 3; grid-row: 2; align-self: start; display: flex; }
+.works-frame {
+  grid-column: 4 / -1;
+  grid-row: 1 / 4;
+  align-self: center;
+  justify-self: end;
+  aspect-ratio: 16 / 9;
+  /* 大きな画面でも広がりすぎないよう上限（1440 ではほぼそのまま、1920 以上は 540px で止める） */
+  height: min(calc(100svh - 2 * var(--pad) - 6em), calc((100vw - 2 * var(--pad)) * 0.74 * 9 / 16), 540px);
+  position: relative;
+  overflow: hidden;
+}
+.works-frame { background: rgba(17, 17, 17, .04); }
+/* 試作59：作品の画を「作品の画面」として見せる（みずさん 12/10「Portfolio の画がページと見分けにくい」）。Okada さんの見せ方の考え方（無彩色・細い線・余白で区切る）を借りて、
+   画の外にわずかな余白をあけた 1px の細い線（黒の 13%）と、ごく薄い影。3 作品ともそろえる（枠は 1 つ）。
+   3 案（shots/proto59/works3_<a|b|c>_*：a＝画だけ部屋に、b＝線と影だけ、c＝両方）から c */
+.works-frame { outline: 1px solid rgba(17, 17, 17, .13); outline-offset: 14px; box-shadow: 0 22px 48px -30px rgba(17, 17, 17, .38); }
+@media (max-width: 767px) { .works-frame { outline-offset: 7px; } }   /* スマホは画面の端と Works の文字に近いので、余白を狭く */
+/* 作品ごとに 1 枚。次の作品は clip-path の小さな窓から枠いっぱいに広がる（main.js） */
+.wf { position: absolute; inset: 0; margin: 0; overflow: hidden; visibility: hidden; --dim: 0; }
+.wf:first-child { visibility: visible; }
+.wf img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; transform-origin: 50% 50%; will-change: transform; }
+.wf-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.works-frame.gl .wf { visibility: hidden !important; }   /* 画は WebGL で描く。img は代替テキストと読み込み用に残す */
+.wf::after { content: ""; position: absolute; inset: 0; background: #111; opacity: var(--dim); pointer-events: none; }
+/* 画の上に重ねる透明なリンク。マウスを乗せると、藍の小さな「View ↗」がにじんで現れてポインタに付いてくる（main.js） */
+.wf-hit { position: absolute; inset: 0; z-index: 1; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wf-hit:focus { outline: none; }
+.wf-hit:focus-visible { outline: 1px solid var(--paper); outline-offset: -8px; }
+/* 余白は数値をそろえるより、見た目の重心で決める（試作21）。
+   - 上下：文字の箱を大文字の高さ（cap）からベースラインまでに切り詰めて（line-height の上下の空きで
+     文字が上に寄って見えていたのを直す）、上下ほぼ同じ余白に。V・W は上が重く上に見えるので、上を 1px 多く。
+   - 左右：「↗」は右上が重く左下が空いているので、数値で左右をそろえると右が詰まって見える。左を 1px 減らす。
+   - 文字と矢印の間：VIEW の字間（.12em）が最後の字の後ろにも付くので打ち消し、間は .4em に。 */
+.wf-cursor {
+  position: absolute; left: 0; top: 0;
+  display: inline-flex; align-items: center; gap: .4em;
+  font-size: 13px; line-height: 1; padding: 13.5px 15.5px 12.5px 14.5px; border-radius: 999px;   /* .label の 12px より少しだけ大きく（試作34で 17px から下げた）。余白は 17px 時をおよそ 13/17 に縮め、上下・左右の 1px 差（光学調整）はそのまま */
+  background: rgba(42, 69, 112, .9); color: var(--paper);
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; filter: blur(6px); scale: .7;
+  transition: opacity .5s var(--ease), filter .6s var(--ease), scale .6s var(--ease);
+}
+.wf-hit.hover .wf-cursor, .wf-hit:focus-visible .wf-cursor { opacity: 1; filter: blur(0); scale: 1; }
+@media (hover: none) { .wf-cursor { display: none; } }
+.wf-cursor-t { margin-right: -.12em; text-box: trim-both cap alphabetic; }
+/* text-box に対応しないブラウザ：行の箱（line-height 1）はベースラインの下に空きが多いぶん、文字が上に見える。少し下げて見た目の中央に */
+@supports not (text-box: trim-both cap alphabetic) { .wf-cursor-t { translate: 0 .06em; } }
+/* 外部リンクの矢印（View ↗・Kenta Mizuno ↗・Lab ↗ で使い回す 1 つの部品。試作35）。フォントの「↗」でなく線で描く。
+   すべて文字の大きさ（em）に比例：大きさは大文字の高さより少し小さく（.6em ≒ 85%）、線の太さは Inter Tight 500 の縦線に合わせて
+   1.35/13em（13px で 1.35px、15px で 1.56px）、文字との間 .4em。
+   文の中では、矢印の箱の中心を大文字の高さの中央（ベースラインから約 .36em）に合わせる＝箱の下を .06em 上げる。
+   View のボタンの中は flex の中央揃え（文字は text-box で大文字の高さに切り詰め）なので同じ位置になる */
+.arr { display: inline-block; width: .6em; height: .6em; margin-left: .4em; vertical-align: .06em; flex: none; fill: none; stroke: currentColor; stroke-width: calc(1em * 1.35 / 13); stroke-linecap: butt; stroke-linejoin: miter; vector-effect: non-scaling-stroke; overflow: visible; }
+.wf-cursor .arr { margin-left: 0; }   /* ボタンの中は gap .4em で空ける */
+.work-link { display: inline-block; margin-top: 18px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.work-link:hover { opacity: .55; transition: opacity .5s var(--ease); }
+.works-meta { grid-column: 1 / span 3; grid-row: 3; align-self: end; }
+.work-title {
+  font-family: var(--jp);
+  font-weight: 500;
+  font-size: var(--lead);
+  line-height: 1.5;
+  letter-spacing: .03em;
+  margin-bottom: 14px;
+}
+/* 試作73：作品名の下の一行（.work-can）は全作品で外した（みずさん 12/11）。作品名と表の間は作品名の margin-bottom だけ */
+.specs { border-top: 1px solid var(--line); }
+.specs div { display: grid; grid-template-columns: 4.5em 1fr; gap: 0.8em; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.specs dt { padding-top: 0.3em; color: var(--ink-2); }
+.specs dd { font-size: 12px; line-height: 1.6; letter-spacing: .03em; }
+.works-hint { display: none; }
+/* 1 行ずつ入れ替える箱：古い文字と新しい文字を重ね、にじませて入れ替える（main.js の inkWorks） */
+.roll { display: inline-grid; vertical-align: top; }
+.roll > span { grid-area: 1 / 1; display: block; white-space: nowrap; transform-origin: 0 50%; }
+.work-link { transform-origin: 0 50%; }
+@media (max-width: 767px) {
+  .works-label { grid-column: 1 / span 3; }
+  .works-count { grid-column: 4 / span 4; grid-row: 1; justify-self: start; }   /* 試作62：右上は About に譲り、見出しの横へ */
+  .works-frame { grid-column: 1 / -1; grid-row: 2; aspect-ratio: 4 / 5; height: auto; width: 100%; max-height: 56svh; justify-self: center; }
+  .works-meta { grid-column: 1 / -1; grid-row: 3; }
+  .specs dd { font-size: 13px; }   /* スマホは読める下限 13px */
+}
+
+/* 4. 実装の実績：行ごとに並べるだけの表。線は細く、文字は body と label の 2 段 */
+.record { padding-top: var(--gap-section); padding-bottom: var(--gap-section); row-gap: 0; }
+/* 左：見出し＋説明（sticky で表を読む間は止まり、表の終わりで一緒に抜ける）。右：表（rosca.jp/careers くらいの 900px、右寄せ） */
+.record-head { grid-column: 1 / span 3; grid-row: 1; align-self: start; position: sticky; top: 14vh; }
+.record-label { padding-top: 0.6em; margin-bottom: 28px; }
+.record-table { grid-column: 4 / -1; grid-row: 1; justify-self: end; width: min(900px, 100%); border-collapse: collapse; position: relative; z-index: 3; }
+.record-table th, .record-table td { text-align: left; font-weight: 400; padding: 14px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.record-table thead th { color: var(--ink-2); padding-bottom: 12px; }
+.record-table tbody th { font-family: var(--jp); font-weight: 500; padding-right: 2em; }
+.record-table .t-type { width: 26%; }
+/* 試作58：表のあとの「and more」（表の右端の列にそろえて、小さく） */
+.record-more { grid-column: 4 / -1; grid-row: 2; justify-self: end; width: min(900px, 100%); margin: 18px 0 0; color: var(--ink-2); }
+.record-table .t-pages { width: 10%; font-variant-numeric: tabular-nums; }
+.record-table .t-note { width: 32%; color: var(--ink-2); }
+.record-table tbody { letter-spacing: .03em; }
+.record-table tbody td { font-size: 12px; }
+/* 件数：見出しより小さく・細く（実案件の納品は約 90 件） */
+.record-nda { margin-top: 1.2em; font-size: 12px; line-height: 1.6; letter-spacing: .03em; color: var(--ink-2); }  /* 守秘義務の一文：説明文より一段控えめ（試作31） */
+.record-count { font-size: .84em; font-weight: 400; letter-spacing: .08em; color: var(--ink-2); margin-left: .35em; }
+@media (max-width: 767px) {
+  .record-head { grid-column: 1 / -1; position: static; margin-bottom: 6vh; }
+  .record-label { margin-bottom: 24px; }
+  .record-table { grid-column: 1 / -1; grid-row: 2; }
+  .record-more { grid-column: 1 / -1; grid-row: 3; }
+  /* スマホ：1 行を 2 段に（名前／種類・ページ・備考）。横にスクロールさせない */
+  .record-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .record-table tr { display: grid; grid-template-columns: auto 1fr; column-gap: 1em; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .record-table th, .record-table td { border: 0; padding: 0; width: auto !important; }
+  .record-table tbody th { grid-column: 1 / -1; padding: 0 0 4px; }
+  .record-table td { font-size: 13px !important; color: var(--ink-2); }
+  .record-table .t-pages:not(.none)::after { content: "P"; }
+  .record-table .t-note { grid-column: 1 / -1; }
+}
+
+/* 5. お問い合わせ＋フッター：1 画面の上半分に Say hello と藍のシミ、下半分がフッター */
+.contact { height: 100svh; min-height: 620px; display: grid; grid-template-rows: 56fr 44fr; position: relative; }
+.contact-top { position: relative; overflow: hidden; }
+.contact-no { position: absolute; left: var(--pad); top: calc(var(--pad) + 3em); color: var(--ink-2); z-index: 1; }
+.contact-word {
+  position: absolute; left: 0; right: 0; top: 54%;
+  transform: translateY(-50%);
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.contact-foot { align-content: stretch; padding-top: 4vh; padding-bottom: var(--pad); grid-template-rows: auto 1fr auto; row-gap: 32px; }
+.cf-col { grid-row: 1; }
+.cf-1 { grid-column: 1 / span 5; }
+.cf-3 { grid-column: 10 / span 3; }
+.cf-h { color: var(--ink-2); margin-bottom: 14px; }
+.cf-name { margin: 0 0 6px; }
+.cf-name a { color: var(--ink); text-decoration: none; }
+.cf-mail { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.cf-list { list-style: none; margin: 0; padding: 0; line-height: 1.8; }
+.cf-list a { color: var(--ink); text-decoration: none; }
+.contact a:hover { opacity: .55; transition: opacity .5s var(--ease); }
+.cf-copy { grid-column: 1 / span 6; grid-row: 3; align-self: end; color: var(--ink-2); }
+@media (max-width: 767px) {
+  .contact { grid-template-rows: 52fr 48fr; height: auto; min-height: max(620px, 100svh); }
+  /* 背の低いスマホでフッターに押されて上半分が縮み、Say hello がラベルに重なる・切れるのを防ぐ（試作41） */
+  .contact-top { min-height: calc(var(--pad) + 4.4 * var(--label) + 36px + 54vw + 28px); }
+  /* スマホは左寄せ。左端はパディング＋1 カラム分内側（390 で約 50px）。CONTACT ラベル（上から pad＋3em、高さ 1.4em）の下に 36px 以上あける（試作41） */
+  .contact-word {
+    white-space: normal; line-height: 0.9; font-size: 30vw; text-align: left;
+    padding-left: calc(var(--pad) + (100vw - 2 * var(--pad) + var(--gutter)) / 12); padding-right: var(--pad);
+    top: max(54%, calc(var(--pad) + 4.4 * var(--label) + 36px + 27vw));
+  }
+  .cf-1 { grid-column: 1 / -1; }
+  .cf-3 { grid-column: 1 / -1; grid-row: 2; }
+  .contact-foot { row-gap: 28px; grid-template-rows: auto auto 1fr auto; }
+  .cf-copy { grid-row: 4; }
+}
+
+/* 紙の切り替え（試作28）：小さな円の試し塗り 2 つを並べる（重ねない）。
+   円の中では、その紙の性質が小さく動く（swatch.js）。選んでいる方に細い藍の輪、選んでいない方は少し薄く。名前は小さく添えるだけ */
+.paper-switch { display: flex; align-items: center; gap: 14px; color: var(--ink-2); --sw: 40px; position: relative; z-index: 5; isolation: isolate; }  /* 円はページの藍に染まらない（紙の乗算より上）。紙B の滴（z-index 4）よりも上で、いつも見えて押せる（試作29） */
+.ps-pair { display: flex; align-items: center; gap: 14px; flex: none; padding: 5px; }
+.ps-sw {
+  position: relative; width: var(--sw); height: var(--sw); padding: 0; border: 0; background: none; border-radius: 50%;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  opacity: .5; filter: drop-shadow(0 .5px .8px rgba(30, 30, 25, .16));
+  transition: opacity .5s var(--ease), transform .5s var(--ease);
+}
+.ps-sw canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+/* 細い輪：選んでいる方だけ（円から少し離して） */
+.ps-sw::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%;
+  border: 1px solid #2a4570; opacity: 0; transform: scale(.92);
+  transition: opacity .5s var(--ease), transform .5s var(--ease); pointer-events: none;
+}
+/* data-sel：選んでいる紙（押した瞬間に先に移る。aria-pressed は紙が替わった所で） */
+.paper-switch[data-sel="a"] .ps-sw[data-paper="a"], .paper-switch[data-sel="b"] .ps-sw[data-paper="b"] { opacity: 1; cursor: default; }
+.paper-switch[data-sel="a"] .ps-sw[data-paper="a"]::after, .paper-switch[data-sel="b"] .ps-sw[data-paper="b"]::after { opacity: .85; transform: none; }
+.ps-sw:hover, .ps-sw:focus-visible { opacity: .9; }
+/* 押した瞬間：円が少しふくらんで戻る */
+.ps-sw.is-press { transform: scale(1.1); transition-duration: .18s; }
+.ps-sw:focus-visible { outline: 1px dashed var(--ink-2); outline-offset: 7px; }
+.ps-txt { display: grid; line-height: 1.5; white-space: nowrap; }
+.ps-txt .ps-name { grid-area: 2 / 1; color: var(--ink); opacity: 0; transition: opacity .4s var(--ease); }
+.paper-switch[data-show="a"] .ps-name[data-n="a"], .paper-switch[data-show="b"] .ps-name[data-n="b"] { opacity: 1; }
+:root.still .ps-sw, :root.still .ps-sw::after { transition: none; }
+.ps-hero { position: absolute; top: var(--pad); right: calc(var(--pad) + (100vw - 2 * var(--pad) + var(--gutter)) / 12 * 2); }   /* 試作62：右の 2 列は右上の About に譲る（前は右端） */
+.cf-4 { grid-column: 7 / span 3; }
+/* 768〜1199：3 列だと紙の切り替え（円 2 つ＋名前）が Index に重なるので、Contact を 4 列・切り替えを 5 列に（試作41） */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .cf-1 { grid-column: 1 / span 4; }
+  .cf-4 { grid-column: 5 / span 5; }
+}
+@media (max-width: 767px) {
+  .paper-switch { --sw: 40px; }
+  .ps-hero { top: auto; right: auto; left: calc(var(--pad) - 5px); bottom: calc(20svh - 4.4em - 4px - 22px); }
+  .cf-4 { grid-column: 1 / -1; grid-row: 3; align-self: end; }
+}
+
+
+.fps {
+  position: fixed; left: 50%; bottom: var(--pad); z-index: 5;
+  color: var(--ink-2); pointer-events: none;
+}
+
+/* 動きを減らす設定：水は止めて、乾いた跡だけを残す */
+:root.still .ink-fill { -webkit-mask-image: none; mask-image: none; }
+
+/* 紙の切り替えの幕：藍のにじみが覆って、乾くように薄れる（動いている間だけ見せる） */
+.ink-wipe { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; visibility: hidden; }
+.ink-wipe-css { background: #2a4570; }
+/* ページ内移動で紙が流れている間：文字と画は隠す（移った先で、にじみから現れる） */
+.nav-move main :is(.hero > *, .intro > *, .works-pin > *, .record-head > *, .record-table, .contact-top > *, .contact-foot > *) { opacity: 0; }
+
+/* 紙B：藍の水の滴（beads.js）。ページの上に重ねる（ふつうの合成。紙の乗算より上、幕より下） */
+.beads { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+/* 紙B：「View ↗」はにじまず、水の玉のように弾んで現れる */
+.paper-b .wf-cursor { filter: none; scale: .4; transition: opacity .3s var(--ease), scale .7s cubic-bezier(.34, 1.8, .5, 1); }
+.paper-b .wf-hit.hover .wf-cursor, .paper-b .wf-hit:focus-visible .wf-cursor { scale: 1; }
+
+/* 試作44：About への導線（3 文の下に小さく）。右向きの矢印は外部リンクの ↗ と同じ太さの線 */
+.intro-more { grid-column: 7 / span 5; justify-self: start; margin-top: 32px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.intro-more:hover { opacity: .55; transition: opacity .5s var(--ease); }
+.arr-r { display: inline-block; width: .8em; height: .6em; margin-left: .5em; vertical-align: .06em; fill: none; stroke: currentColor; stroke-width: calc(1em * 1.35 / 13); vector-effect: non-scaling-stroke; overflow: visible; }
+@media (max-width: 767px) { .intro-more { grid-column: 1 / -1; } }
+/* 試作62：右上にいつも出る About。小さな文字（ラベルと同じ大きさ）・紙の上の黒・右の余白の線（--pad）にそろえる。
+   当たりは上下左右 14px 広げて 44px 以上。乗せると文字が下から入れ替わる（0.6 秒）。水玉は足さない（みずさん 12/11） */
+.top-about { position: fixed; top: calc(var(--pad) - 14px); right: calc(var(--pad) - 14px); z-index: 6; display: inline-flex; align-items: center;
+  min-height: 44px; padding: 14px; color: var(--ink); text-decoration: none; transition: opacity .5s var(--ease); }
+.ta-roll { display: block; position: relative; overflow: hidden; height: 1.4em; }
+.ta-t { display: block; transition: transform .6s var(--ease); }
+.top-about:is(:hover, :focus-visible) .ta-t { transform: translateY(-100%); }
+.top-about:focus-visible { outline: 1px solid currentColor; outline-offset: -6px; }
+:is(.loading, .os-trip) .top-about { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ta-t { transition: none; }
+  .top-about:is(:hover, :focus-visible) .ta-t { transform: none; }
+  .top-about:hover { opacity: .6; }
+}
+
+/* 試作49：About へ滴に入る間（other-side.js の drop）。three.js の canvas はページの上（滴の中に部屋、滴の外は透明）。ページは滴へ向かって大きくなる */
+.os-cv { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none; visibility: hidden; }
+.os-trip .os-cv { visibility: visible; }
+:is(.os-trip, .os-warm) :is(main, #water, .beads) { will-change: transform; }   /* 試作60：os-warm＝About へのリンクに乗った所で先に層を作る */
+.os-trip main { pointer-events: none; }
+/* 大きくしたページが文書の幅を広げない（スマホで表示の幅＝innerWidth が広がり、滴の位置と部屋の絵がずれるため） */
+html.os-trip { overflow: hidden; }
+/* About から戻ってきた最初の 1 枚：About で見ていた絵（three.js が描けたら外す） */
+html.room-back .loader { display: none; }
+html.room-back::after { content: ""; position: fixed; inset: 0; z-index: 40; background: #2b2925 var(--shot, none) center / cover no-repeat; }
+
+/* 試作58：Works の「このサイト」は About へ（新しいタブではない）ので、矢印を ↗ から → に */
+:is(.work-link, .wf-hit).is-room .arr { rotate: 45deg; }
+/* 試作58：「Portfolio」の can・tech は 1 行に収まらない（画の下に隠れて切れた）ので、この 2 つは折り返す（和文は文節で） */
+.specs dd .roll { display: grid; }
+.specs dd .roll > span { white-space: normal; word-break: auto-phrase; overflow-wrap: anywhere; }
