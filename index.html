@@ -48,6 +48,8 @@
       } catch (e) {}
     })();
   </script>
+  <!-- 12/14：Google アナリティクス（GA4）。本番のドメインのときだけ、gtag.js を async で読む（src/analytics.js） -->
+  <script type="module" src="/src/analytics.js"></script>
 </head>
 <body>
   <!-- 試作54：swup が入れ替える所（About へ移っても、この #swup は捨てずに取っておく。app.js） -->

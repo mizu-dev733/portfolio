@@ -31,6 +31,8 @@
       if (q !== 'off' && !(matchMedia('(prefers-reduced-motion: reduce)').matches && q !== 'on')) h.classList.add('ab-wait');
     })();
   </script>
+  <!-- 12/14：Google アナリティクス（GA4）。本番のドメインのときだけ、gtag.js を async で読む（src/analytics.js） -->
+  <script type="module" src="/src/analytics.js"></script>
 </head>
 <body>
   <!-- ページの「こっち側」の部屋（other-side.js、three.js）は、JS が #swup の外に置く（トップと同じ canvas.os-cv）。
