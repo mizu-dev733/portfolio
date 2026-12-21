@@ -8,3 +8,19 @@ feedback/
 shots/
 # HDRI の元データ（手元だけ）
 .hdri-src/
+# 環境・秘密（今はないが念のため）
+.env
+.env.*
+!.env.example
+.dev.vars
+# OS・エディタ
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# ログ
+*.log
+npm-debug.log*
+# Python の確認スクリプトの出力
+__pycache__/
+*.pyc
